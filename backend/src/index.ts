@@ -12,8 +12,14 @@
 //   GET    /api/festivals?month=2026-12            그 달의 대중음악 축제 (KOPIS)
 //   GET    /api/parse            사진 인식을 쓸 수 있는지 { ready }
 //   POST   /api/parse            시간표 사진 → 초안 { images: [base64] }   X-Human-Pass
+//   GET    /api/login            카카오 로그인 주소 { url }. 꺼져 있으면 null
+//   POST   /api/login            { code, redirect } → { token, user } (src/account.ts)
+//   POST   /api/logout                                             Authorization: Bearer <token>
+//   GET·PUT·DELETE /api/my       토큰 주인의 마이 데이터               Authorization: Bearer <token>
 // 저장·수정 본문에 listed: true 를 넣으면 공개 목록에 나온다
+import { InvalidMy } from '../../shared/my';
 import { InvalidTimetable } from '../../shared/timetable';
+import * as account from './account';
 import * as board from './board';
 import { BudgetSpent } from './budget';
 import { festivals } from './festivals';
@@ -27,6 +33,7 @@ export { Guard } from './guard';
 class BadRequest extends Error {}
 class TooLarge extends Error {}
 const MAX_BODY = 200_000;   // 공연 500개도 넉넉히 들어가는 크기
+const MAX_MY = 1_000_000;
 
 const json = (data: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers } });
@@ -38,7 +45,7 @@ function corsHeaders(req: Request, env: Env): Record<string, string> {
   return {
     'Access-Control-Allow-Origin': origin,
     'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, X-Human-Pass, X-Edit-Token',
+    'Access-Control-Allow-Headers': 'Content-Type, X-Human-Pass, X-Edit-Token, Authorization',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
   };
@@ -80,6 +87,24 @@ async function handle(req: Request, env: Env): Promise<Response> {
     await limit(env, 'parse', ip);
     return json(await parsePhotos(env, await readJson(req, MAX_PHOTOS * MAX_PHOTO_CHARS + 1000), ip));
   }
+  if (path === '/api/login' && m === 'GET') return json({ url: account.loginUrl(env) });
+  if (path === '/api/login' && m === 'POST') {
+    await limit(env, 'login', ip);
+    return json(await account.login(env, await readJson(req)));
+  }
+  if (path === '/api/logout' && m === 'POST') {
+    await limit(env, 'login', ip);
+    await account.logout(env, req);
+    return json({ ok: true });
+  }
+  if (path === '/api/my' && ['GET', 'PUT', 'DELETE'].includes(m)) {
+    await limit(env, 'my', ip);
+    const user = await account.requireUser(env, req);
+    if (m === 'GET') return json(await account.getMy(env, user));
+    if (m === 'PUT') return json(await account.putMy(env, user, await readJson(req, MAX_MY)));
+    await account.removeUser(env, user);
+    return json({ ok: true });
+  }
   const r = path.match(/^\/api\/timetables\/([A-Za-z0-9_-]{1,64})\/(save|report)$/);
   if (r && (m === 'POST' || (m === 'DELETE' && r[2] === 'save'))) {
     const kind = r[2] as 'save' | 'report';
@@ -101,9 +126,12 @@ async function handle(req: Request, env: Env): Promise<Response> {
 
 function errorResponse(e: unknown): Response {
   if (e instanceof NeedHuman) return json({ error: e.message, needHuman: true }, 401);
+  if (e instanceof account.NeedLogin) return json({ error: e.message, needLogin: true }, 401);
+  if (e instanceof account.LoginFailed) return json({ error: e.message }, 400);
+  if (e instanceof account.Conflict) return json({ error: e.message, current: e.current }, 409);
   if (e instanceof TooMany) return json({ error: e.message }, 429, { 'Retry-After': '60' });
   if (e instanceof TooLarge) return json({ error: e.message }, 413);
-  if (e instanceof BadRequest || e instanceof BadPhoto || e instanceof board.BadQuery || e instanceof InvalidTimetable) return json({ error: e.message }, 400);
+  if (e instanceof BadRequest || e instanceof BadPhoto || e instanceof board.BadQuery || e instanceof InvalidTimetable || e instanceof InvalidMy) return json({ error: e.message }, 400);
   if (e instanceof BudgetSpent) return json({ error: e.message }, 503);
   if (e instanceof ParseFailed) return json({ error: e.message }, 502);
   if (e instanceof timetables.NotFound) return json({ error: e.message }, 404);

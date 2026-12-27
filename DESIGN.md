@@ -58,3 +58,4 @@ Figma 의 ✓, ⚠ 는 글꼴에 없어서 아이콘(Icon/Check, Icon/Warning)�
 - 썸네일(Mini Timetable)은 스테이지 색과 공연 시간으로 그린다. 포스터는 쓰지 않는다
 - 공통 컴포넌트: Tab Bar, Section Header, Icon/*
 - 화면 속 봄밤 페스티벌 같은 이름과 저장 수는 예시다. 실제 행사가 아니다
+- 마이의 로그인 안내(Login Note): 로그인 전에만 "좋아하는 가수" 위에 둔다. 단추는 카카오가 배포한 이미지(`assets/kakao-login.png`)를 그대로 쓰고 색·모양을 바꾸지 않는다. Figma 에는 아직 없음

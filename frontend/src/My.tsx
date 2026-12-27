@@ -1,19 +1,24 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { loginState, logout, removeAccount, startLogin, unsaved } from './account';
+import { loginUrl } from './api';
+import kakaoButton from './assets/kakao-login.png';
 import { isPast, today } from './dates';
 import { upcoming } from './Home';
-import { openSheet, useLocation } from './router';
+import { closeSheet, openSheet, useLocation } from './router';
 import { loadArtists, loadCached, loadLibrary, sameName, saveArtists } from './storage';
 import { say } from './toast';
-import { Icon, Link, Sheet, TabBar, TimetableRow } from './ui';
+import { Confirm, Icon, Link, Sheet, TabBar, TimetableRow } from './ui';
 
 export function My() {
   const { sheet } = useLocation(), artists = loadArtists(), soon = upcoming();
+  const login = loginState();
   const past = loadLibrary().filter(x => isPast(x.date, today())).sort((a, b) => b.date!.localeCompare(a.date!));
   const drop = (name: string) => { saveArtists(artists.filter(a => a !== name)); say('뺐습니다: ' + name, { label: '되돌리기', run: () => saveArtists(artists) }); };
   return (
     <>
       <header className="titlebar"><h1>마이</h1></header>
       <main className="page">
+        {login !== 'in' && <LoginNote busy={login === 'busy'} />}
         <section>
           <div className="sec"><h2>좋아하는 가수</h2><button type="button" className="text-btn" onClick={() => openSheet('artist')}>추가</button></div>
           {artists.length ? <div className="row">{artists.map(a => <button key={a} type="button" className="artist on" aria-label={a + ' 빼기'} onClick={() => drop(a)}><Icon name="heart" size={18} fill />{a}</button>)}</div>
@@ -27,11 +32,27 @@ export function My() {
           <div className="sec"><h2>지난 공연</h2></div>
           {past.length ? <ul className="list">{past.map(x => <TimetableRow key={x.id} item={x} mine />)}</ul> : <p className="state">날짜가 지난 시간표가 여기에 모입니다.</p>}
         </section>
-        <p className="foot">저장한 시간표와 좋아하는 가수는 이 브라우저에만 남습니다.</p>
+        {login === 'in' && <section className="account">
+          <p>{unsaved() ? '아직 저장하지 못한 변경이 있습니다. 인터넷에 연결되면 저장합니다.' : '카카오 계정으로 로그인했습니다. 좋아하는 가수, 내 시간표, 고른 공연이 계속 남습니다.'}</p>
+          <div className="row"><button type="button" className="btn" onClick={() => openSheet('logout')}>로그아웃</button><button type="button" className="btn clear" onClick={() => openSheet('leave')}>계정 삭제</button></div>
+        </section>}
       </main>
       <TabBar page="my" />
       {sheet === 'artist' && <ArtistSheet />}
+      {sheet === 'logout' && <Confirm title="로그아웃할까요?" body="이 기기에서는 마이 내용이 지워지고, 다시 로그인하면 돌아옵니다." yes="로그아웃" onYes={() => closeSheet(() => { void logout(); })} />}
+      {sheet === 'leave' && <Confirm title="계정을 삭제할까요?" body="서버에 저장한 마이 내용을 모두 지우고 되돌릴 수 없습니다. 이 기기에 있는 내용은 남습니다." yes="계정 삭제" onYes={() => closeSheet(() => { void removeAccount(); })} />}
     </>
+  );
+}
+
+function LoginNote({ busy }: { busy: boolean }) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => { let on = true; void loginUrl().then(u => { if (on) setUrl(u); }); return () => { on = false; }; }, []);
+  return (
+    <section className="login-note">
+      <p><strong>로그인해야 계속 남아요</strong><small>{busy ? '로그인하는 중입니다…' : '지금은 이 브라우저에만 저장됩니다.'}</small></p>
+      {url && !busy && <><button type="button" onClick={() => startLogin(url)}><img src={kakaoButton} width={183} height={45} alt="카카오 로그인" /></button><small>이름과 이메일은 받지 않고, 카카오 회원번호만 받습니다.</small></>}
+    </section>
   );
 }
 

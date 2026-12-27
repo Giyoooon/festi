@@ -15,7 +15,11 @@ export interface Env {
   LLM_MONTHLY_USD?: string;
   /** KOPIS 인증키 (wrangler secret). 없으면 캘린더에 공개된 시간표만 나옴 (src/festivals.ts) */
   KOPIS_KEY?: string;
+  /** 카카오 로그인 (wrangler secret). 둘 다 있어야 로그인이 켜짐 (src/account.ts) */
+  KAKAO_REST_KEY?: string;
+  KAKAO_CLIENT_SECRET?: string;
   /** 로컬 검사에서 가짜 서버를 쓸 때만 */
   ANTHROPIC_BASE_URL?: string;
   KOPIS_BASE?: string;
+  KAKAO_BASE?: string;
 }

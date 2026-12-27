@@ -12,7 +12,7 @@ export interface Saved { id: string; data: Timetable; listed: boolean; saves: nu
 /** 본문의 listed: 목록에 공개할지. 없으면 null (그대로 둠) */
 const readListed = (body: unknown) => { const v = (body as { listed?: unknown } | null)?.listed; return typeof v === 'boolean' ? Number(v) : null; };
 
-const random = (bytes: number) => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(bytes)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+export const random = (bytes: number) => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(bytes)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 export async function hash(token: string): Promise<string> {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
   return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');

@@ -1,5 +1,6 @@
 // 서버(festi-api) 호출. 저장은 사람 확인(Turnstile) 통과증이 필요하다
 import type { Festival } from '../../shared/festival';
+import type { MyData } from '../../shared/my';
 import type { ParsedPhoto } from '../../shared/parsed';
 import type { Timetable } from '../../shared/timetable';
 import type { Listed } from '../../shared/summary';
@@ -8,7 +9,7 @@ import { deviceId, loadPass, savePass } from './storage';
 const API = (import.meta.env.VITE_API_BASE ?? '').replace(/\/+$/, '');
 const SITE_KEY: string = import.meta.env.VITE_TURNSTILE_SITE_KEY ?? '';
 
-export class ApiError extends Error { constructor(message: string, readonly status: number) { super(message); } }
+export class ApiError extends Error { constructor(message: string, readonly status: number, readonly data: unknown = null) { super(message); } }
 
 async function request<T>(method: string, path: string, body?: unknown, headers: Record<string, string> = {}, timeout = 10_000): Promise<T> {
   if (!API) throw new ApiError('저장 서버가 아직 연결되지 않았습니다', 0);
@@ -20,7 +21,7 @@ async function request<T>(method: string, path: string, body?: unknown, headers:
     });
   } catch { throw new ApiError('서버에 연결하지 못했습니다. 인터넷 연결을 확인하고 다시 해 주세요', 0); }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(data.error || `서버 응답 ${res.status}`, res.status);
+  if (!res.ok) throw new ApiError(data.error || `서버 응답 ${res.status}`, res.status, data);
   return data as T;
 }
 
@@ -42,6 +43,15 @@ export const reportTimetable = (id: string) => asHuman(`/api/timetables/${id}/re
 export const canParse = () => request<{ ready: boolean }>('GET', '/api/parse').then(r => r.ready, () => false);
 /** 사진(base64) → 초안. 두 번까지 읽을 수 있어서 오래 기다린다 */
 export const parsePhotos = (images: string[]) => asHuman<ParsedPhoto>('/api/parse', { images }, 310_000);
+
+const bearer = (token: string) => ({ Authorization: 'Bearer ' + token });
+/** 카카오 로그인 화면 주소. 꺼져 있거나 연결이 안 되면 null */
+export const loginUrl = () => request<{ url: string | null }>('GET', '/api/login').then(r => r.url, () => null);
+export const loginWith = (code: string, redirect: string) => request<{ token: string; user: string }>('POST', '/api/login', { code, redirect }, {}, 25_000);
+export const logoutFrom = (token: string) => request('POST', '/api/logout', undefined, bearer(token));
+export const getMy = (token: string) => request<{ rev: number; data: MyData | null }>('GET', '/api/my', undefined, bearer(token));
+export const putMy = (token: string, rev: number, data: MyData) => request<{ rev: number }>('PUT', '/api/my', { rev, data }, bearer(token));
+export const removeMy = (token: string) => request('DELETE', '/api/my', undefined, bearer(token));
 
 async function asHuman<T>(path: string, body: unknown, timeout?: number): Promise<T> {
   const send = async () => {

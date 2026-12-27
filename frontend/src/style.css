@@ -51,6 +51,12 @@ input::placeholder{color:var(--muted)}
 .artist.on{border-color:var(--pick)}
 .artist.on .icon{color:var(--pick)}
 
+/* ── 로그인 안내 ── */
+.login-note{display:grid;gap:10px;justify-items:start;padding:14px 16px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--panel)}
+.login-note strong{font-size:16px}
+.login-note img{display:block;border-radius:var(--r-sm)}
+.account p{color:var(--muted);font-size:13px;margin-bottom:10px}
+
 /* ── 화면 틀 ── */
 .titlebar,.appbar,.page,.tabs{width:100%;max-width:640px;margin:0 auto}
 .titlebar{display:flex;align-items:center;gap:4px;padding:12px 10px 8px 16px}
