@@ -1,6 +1,7 @@
+import { useEffect, useRef, useState } from 'react';
 import { mins, type Timetable } from '../../shared/timetable';
 import { sameName } from './storage';
-import { gridRange, NO_END_MIN, type Slot } from './time';
+import { gridRange, minutesInto, NO_END_MIN, type Slot } from './time';
 import { Icon, vars } from './ui';
 
 interface Props {
@@ -11,10 +12,28 @@ interface Props {
   onToggle: ((s: Slot) => void) | null;
 }
 
+/** 30초마다, 그리고 휴대폰을 다시 켰을 때 지금 시각을 새로 읽는다 */
+function useNow(): Date {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const tick = () => setNow(new Date()), timer = setInterval(tick, 30_000);
+    document.addEventListener('visibilitychange', tick);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', tick); };
+  }, []);
+  return now;
+}
+
 /** 세로 시간축 + 스테이지 열. 스테이지 수만큼 폭을 나눠서 좌우로 넘기지 않는다. 세로 위치는 전체 시간에 대한 % */
 export function Grid({ tt, slots, colors, picks, liked, zoom, onToggle }: Props) {
   const { start, end } = gridRange(tt, slots), pct = (min: number) => (min / (end - start)) * 100 + '%';
   const at = (hm: string) => pct(mins(hm, tt.dayStartHour) - start);
+  const clock = useNow(), nowMin = tt.date ? minutesInto(tt.date, clock) : -1, live = nowMin >= start && nowMin <= end, line = useRef<HTMLDivElement>(null);
+  // 행사 중에 열거나 "크게"로 바꾸면 지금 위치로 한 번 옮긴다. 그 뒤로는 보던 자리를 건드리지 않는다
+  useEffect(() => {
+    if (!live) return;
+    const frame = requestAnimationFrame(() => { const y = line.current?.getBoundingClientRect().top; if (y && y > innerHeight * 0.7) scrollTo(0, y + scrollY - innerHeight * 0.4); });
+    return () => cancelAnimationFrame(frame);
+  }, [zoom, live]);
   const hours = Array.from({ length: (end - start) / 60 + 1 }, (_, i) => start + i * 60);
   return (
     <div className={'tt ' + zoom} style={vars({ '--n': tt.stages.length, '--hours': (end - start) / 60 })}>
@@ -25,6 +44,7 @@ export function Grid({ tt, slots, colors, picks, liked, zoom, onToggle }: Props)
       <div className="grid">
         <div className="axis">{hours.map(m => <span key={m} className={m % 1440 === 0 ? 'mid' : ''} style={{ top: pct(m - start) }}>{String((m / 60) % 24).padStart(2, '0')}<i>:00</i></span>)}</div>
         {hours.map(m => <i key={m} className="line" style={{ top: pct(m - start) }} />)}
+        {live && <div className="now-line" ref={line} style={{ top: pct(nowMin - start) }}><span><span className="sr">지금 </span>{String(clock.getHours()).padStart(2, '0')}:{String(clock.getMinutes()).padStart(2, '0')}</span></div>}
         {tt.stages.map(st => (
           <div key={st.id} className="col" style={vars({ '--c': colors.get(st.id)! })}>
             {st.doorOpen && <div className="mark" style={{ top: at(st.doorOpen) }}>OPEN {st.doorOpen}</div>}

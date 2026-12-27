@@ -72,6 +72,7 @@ export function Editor({ start, saved, onSaved }: Props) {
     } catch (e) { say(message(e)); setBusy(false); }
   };
 
+  const noTitle = !tt.title.trim();
   const list = tt.items.filter(i => i.stageId === stage.id).sort((a, b) => mins(a.start, tt.dayStartHour) - mins(b.start, tt.dayStartHour));
   return (
     <>
@@ -88,7 +89,7 @@ export function Editor({ start, saved, onSaved }: Props) {
             : <div className="photo-soon"><Icon name="camera" size={32} /><strong>지금은 사진으로 만들 수 없습니다</strong><small>공연을 직접 입력해 주세요.</small></div>)}
           <label className="switch"><span>다른 사람에게 공개<small>메인과 캘린더에서 다른 사람이 저장할 수 있습니다.</small></span>
             <input type="checkbox" role="switch" checked={listed} onChange={e => { setListed(e.target.checked); setDirty(true); }} /></label>
-          <div className="footer"><button className="btn primary wide tall" disabled={busy || reading || !tt.title.trim()}>{busy ? '저장 중…' : saved ? '저장' : '다음: 공연 입력'}</button></div>
+          <div className="footer">{noTitle && !reading && <p className="need">제목을 입력하면 {saved ? '저장할' : '다음으로 넘어갈'} 수 있습니다.</p>}<button className="btn primary wide tall" disabled={busy || reading || noTitle}>{busy ? '저장 중…' : saved ? '저장' : '다음: 공연 입력'}</button></div>
         </form>
       ) : (
         <main className={'page' + (shots.length ? ' review' : '')}>
@@ -106,7 +107,7 @@ export function Editor({ start, saved, onSaved }: Props) {
           </ul>
           {!list.length && <p className="state">아직 공연이 없습니다.</p>}
           <button type="button" className="btn wide tall" onClick={() => openSheet('item')}>공연 추가</button>
-          <div className="footer"><button type="button" className="btn primary wide tall" disabled={busy || !tt.items.length || !tt.title.trim()} onClick={save}>{busy ? '저장 중…' : `저장 (공연 ${tt.items.length}개)`}</button></div>
+          <div className="footer">{(noTitle || !tt.items.length) && <p className="need">{noTitle ? '뒤로 가서 제목을 입력하면 저장할 수 있습니다.' : '공연을 1개 이상 추가하면 저장할 수 있습니다.'}</p>}<button type="button" className="btn primary wide tall" disabled={busy || !tt.items.length || noTitle} onClick={save}>{busy ? '저장 중…' : `저장 (공연 ${tt.items.length}개)`}</button></div>
           </div>
         </main>
       )}

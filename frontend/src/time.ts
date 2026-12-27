@@ -54,3 +54,9 @@ export function gaps(chosen: Slot[]): (Gap | null)[] {
     return { kind: 'free', min: it.startMin - last.endMin, moved: last.stageId !== it.stageId };
   });
 }
+
+/** 지금이 행사일 0시부터 몇 분째인지. 자정을 넘기면 1440 보다 커진다 */
+export function minutesInto(date: string, now: Date): number {
+  const [y, m, d] = date.split('-').map(Number);
+  return Math.floor((now.getTime() - new Date(y, m - 1, d).getTime()) / 60_000);
+}

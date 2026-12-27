@@ -27,3 +27,9 @@ export function groupEvents(tables: (Summary | Listed)[], festivals: Festival[] 
   for (const f of festivals) for (const d of days(f.from, f.to)) at(d, f.title, f.venue);
   return [...map.values()];
 }
+
+/** 이만큼 저장하면 달력에 표시한다. 이용자가 늘면 올릴 것 */
+export const POPULAR_SAVES = 3;
+/** 그 공연의 시간표들을 저장한 사람 수 */
+export const savesOf = (e: Event) => e.tables.reduce((n, t) => n + ('saves' in t ? t.saves : 0), 0);
+export const isPopular = (e: Event) => savesOf(e) >= POPULAR_SAVES;

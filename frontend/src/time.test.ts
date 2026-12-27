@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mins, type Timetable } from '../../shared/timetable';
 import json from '../../shared/samples/countdown-2026.json';
-import { gaps, gridRange, schedule } from './time';
+import { gaps, gridRange, schedule, minutesInto } from './time';
 
 const tt = (rows: [stageId: string, start: string, end: string | null][]) => ({
   dayStartHour: 13,
@@ -64,4 +64,10 @@ describe('countdown-2026.json', () => {
   it('격자 범위는 프로토타입과 같은 13:00 ~ 다음날 05:00', () => {
     expect(gridRange(data, schedule(data))).toEqual({ start: 13 * 60, end: 29 * 60 });
   });
+});
+
+it('지금 위치는 자정을 넘겨도 이어서 센다', () => {
+  expect(minutesInto('2026-12-31', new Date(2026, 11, 31, 17, 40))).toBe(17 * 60 + 40);
+  expect(minutesInto('2026-12-31', new Date(2027, 0, 1, 0, 20, 59))).toBe(1440 + 20);
+  expect(minutesInto('2026-12-31', new Date(2026, 11, 30, 23, 0))).toBe(-60);
 });
