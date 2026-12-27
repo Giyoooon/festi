@@ -9,11 +9,11 @@ ALLOWED_ORIGINS = "https://giyoooon.github.io"
 
 # 비밀값: TURNSTILE_SECRET (npx wrangler secret put TURNSTILE_SECRET). 없으면 사람 확인이 꺼짐
 
-# database_id 는 `npx wrangler d1 create festi` 가 알려 주는 값으로 바꿀 것 (로컬 실행에는 상관없음)
+# D1 (배포 때 GitHub Actions 가 migrations/ 를 원격에 적용). 로컬: npx wrangler d1 migrations apply festi --local
 [[d1_databases]]
 binding = "DB"
 database_name = "festi"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "7a5fd1f3-ca46-4968-b21b-3337254d4572"
 migrations_dir = "migrations"
 
 [[durable_objects.bindings]]
