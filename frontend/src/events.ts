@@ -33,3 +33,13 @@ export const POPULAR_SAVES = 3;
 /** 그 공연의 시간표들을 저장한 사람 수 */
 export const savesOf = (e: Event) => e.tables.reduce((n, t) => n + ('saves' in t ? t.saves : 0), 0);
 export const isPopular = (e: Event) => savesOf(e) >= POPULAR_SAVES;
+
+/** 달력 칸에 넣을 짧은 이름. 회차·연도·지역 표시와 부제를 빼고, 남는 이름이 충분하면 끝의 "페스티벌"도 뺀다 */
+export function shortTitle(title: string): string {
+  const s = title.replace(/\[[^\]]*\]|\([^)]*\)/g, ' ').replace(/제\s*\d+\s*회/g, ' ').replace(/20\d\d(\s*[-–~]\s*(20)?\d\d)?/g, ' ').replace(/vol\.?\s*\d+/gi, ' ').replace(/\s+/g, ' ').trim();
+  const main = s.split(/\s*[:：]\s*/)[0].trim(), bare = main.replace(/\s*(뮤직\s*)?(페스티벌|페스타|축제|festival|festa)$/i, '').trim();
+  return (bare.length >= 4 ? bare : main) || title;
+}
+
+/** 좁은 칸에서는 낱말 사이에서만 줄을 바꾸고, 다섯 자가 넘게 붙은 한글만 네 자 뒤에서 끊을 수 있게 한다 (보이지 않는 글자를 넣음) */
+export const breakable = (s: string) => s.replace(/[가-힣]{4}(?=[가-힣\d]{2,})/g, '$&\u200b');

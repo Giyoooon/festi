@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { stageColor } from '../../shared/summary';
 import { mins, type Timetable } from '../../shared/timetable';
+import { expireMonths } from './months';
 import { ApiError, deleteTimetable, getTimetable, reportTimetable } from './api';
 import { shortDate } from './dates';
 import { Editor } from './Editor';
@@ -71,7 +72,7 @@ function Viewer({ id, doc, token }: { id: string; doc: Doc; token: string | null
   const copyEdit = () => copy(linkTo({ id, editToken: token }), '수정용 링크를 복사했습니다. 다른 사람에게는 보내지 마세요');
   const remove = async () => {
     setBusy(true);
-    try { await deleteTimetable(id, token!); } catch (e) { say(message(e)); setBusy(false); return; }
+    try { await deleteTimetable(id, token!); expireMonths(); } catch (e) { say(message(e)); setBusy(false); return; }
     dropLibrary(id); saveEditToken(id, null); savePicks(id, null);
     closeSheet(() => { go({ page: 'home' }, { replace: true }); say('삭제했습니다'); });
   };

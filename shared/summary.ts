@@ -8,7 +8,7 @@ export const stageColor = (tt: Pick<Timetable, 'stages'>, i: number) => tt.stage
 export type Thumb = { color: string; bars: [number, number][] }[];
 export interface Summary { id: string; title: string; date: string | null; venue: string | null; stages: number; items: number; thumb: Thumb }
 /** 공개 목록의 한 줄 */
-export interface Listed extends Summary { saves: number }
+export interface Listed extends Summary { saves: number; /** 공연 이름들. 달력용 목록에만 있다 (좋아하는 가수를 화면에서 찾으려고) */ names?: string[] }
 
 export function summarize(id: string, tt: Timetable): Summary {
   const spans = tt.items.map(it => {

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { groupEvents, isPopular, savesOf } from './events';
+import { breakable, groupEvents, isPopular, savesOf, shortTitle } from './events';
 
 const t = (id: string, title: string, date: string | null, venue: string | null = null) => ({ id, title, date, venue, stages: 1, items: 1, thumb: [] });
 
@@ -17,4 +17,13 @@ it('KOPIS 축제는 하는 날마다 넣고, 연도만 다른 같은 이름은 �
 it('같은 공연의 시간표들을 저장한 수를 더해 많이 저장했는지 본다', () => {
   const [a, b] = groupEvents([{ ...t('a', 'A', '2027-05-15'), saves: 2 }, { ...t('b', 'a', '2027-05-15'), saves: 1 }, t('a', 'A', '2027-05-15'), t('c', 'C', '2027-05-15')]);
   expect([savesOf(a), isPopular(a), savesOf(b), isPopular(b)]).toEqual([3, true, 0, false]);
+});
+
+it('달력 칸에는 알아볼 수 있는 부분만 남긴다', () => {
+  expect(['제9회 진주 국제 재즈페스티벌 (12.02)', '부산원먼스페스티벌: 우리동네문화살롱페스타 9th', '히어로 락 페스티벌 [인천]', '행복은 페스타 [대전]', '민트페스타 vol.89', 'COUNTDOWN FANTASY 2026–2027', '2026', '[서울]'].map(shortTitle))
+    .toEqual(['진주 국제 재즈', '부산원먼스', '히어로 락', '행복은 페스타', '민트페스타', 'COUNTDOWN FANTASY', '2026', '[서울]']);
+});
+
+it('길게 붙은 한글에만 끊을 자리를 넣는다', () => {
+  expect(['진주국제재즈', '로드페스트7', '부산원먼스', '행복은 페스타', 'COUNTDOWN'].map(s => breakable(s).split('\u200b'))).toEqual([['진주국제', '재즈'], ['로드페스', '트7'], ['부산원먼스'], ['행복은 페스타'], ['COUNTDOWN']]);
 });

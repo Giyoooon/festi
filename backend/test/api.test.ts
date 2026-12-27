@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { InvalidTimetable, parseTimetable } from '../../shared/timetable';
 import { slidingHit } from '../src/guard';
 import { issuePass } from '../src/human';
@@ -58,6 +58,15 @@ describe('공개 목록', () => {
     const row = (await call(e, 'GET', '/api/board')).body.items[0];
     expect(row).toMatchObject({ saves: 1, stages: 4, items: 39 });
     expect(row.thumb).toHaveLength(4);
+  });
+  it('달력용 목록에는 공연 이름이 있고, 1분 동안 DB 를 다시 읽지 않지만 바뀌면 바로 보인다', async () => {
+    const e = env(), a = await add(e, { title: 'A' }), month = async () => (await call(e, 'GET', '/api/board?month=2099-05')).body.items;
+    expect((await month())[0].names).toContain('혁오');
+    expect((await call(e, 'GET', '/api/board')).body.items[0].names).toBeUndefined();
+    const spy = vi.spyOn(e.DB, 'prepare'); await month(); expect(spy).not.toHaveBeenCalled(); spy.mockRestore();
+    await add(e, { title: 'B' }); expect(await month()).toHaveLength(2);
+    await call(e, 'POST', `/api/timetables/${a.id}/save`, DEV(1)); expect((await month())[0].saves).toBe(1);
+    await call(e, 'DELETE', '/api/timetables/' + a.id, undefined, { 'X-Edit-Token': a.editToken }); expect(await month()).toHaveLength(1);
   });
   it('같은 기기는 한 번만 세고, 빼면 줄어든다', async () => {
     const e = env(), { id } = await add(e, {}), path = `/api/timetables/${id}/save`, saves = async () => (await call(e, 'GET', '/api/timetables/' + id)).body.saves;

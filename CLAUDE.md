@@ -32,6 +32,7 @@
 - 마이 인가(`backend/src/account.ts`): 누구인지는 로그인 토큰으로만 찾고, 화면이 보낸 사용자 번호는 받지 않는다. 카카오에서는 회원번호만 받고 이름·이메일·카카오 토큰은 두지 않는다. 수정 토큰은 계정에 올리지 않는다. `KAKAO_REST_KEY`, `KAKAO_CLIENT_SECRET` 이 둘 다 있어야 로그인 단추가 나온다
 - "많이 공유된" = 저장한 기기 수(`reactions` 테이블, 기기 번호의 해시). 신고 5건이면 목록에서 내려가고 작성자가 다시 공개할 수 없다
 - 캘린더는 KOPIS 대중음악 축제(`backend/src/festivals.ts`, `prffest`, `shcate=CCCD`)와 공개된 시간표, 내 시간표를 합친다. 한 달치를 D1 에 12시간 두고, 출처 표시는 이용 조건이라 지우지 말 것. 인증키가 주소에 들어가므로 요청 주소를 로그에 남기지 않는다
+- 좋아하는 가수 표시: 달력용 목록(`/api/board?month=`)에 공연 이름을 같이 보내고, 비교는 화면에서만 한다(`artists.ts`). 가수 목록을 서버에 보내지 않는다. 캐시는 서버 메모리 1분(`board.ts`), 화면 localStorage 공개 목록 5분·KOPIS 1시간(`months.ts`)
 - 사진 인식(`backend/src/parse.ts`)은 `ANTHROPIC_API_KEY`, `TURNSTILE_SECRET`, 남은 예산이 모두 있어야 켜진다. 화면은 `GET /api/parse` 로 확인한다
 - 비용 차단은 두 겹: Claude Console 의 한도 + 서버(`budget.ts`, `LLM_MONTHLY_USD`). 서버는 부르기 전에 최대 금액을 잡고 끝나면 실제 금액으로 바꾼다. 모델을 바꾸면 `LLM_PRICE` 도 바꿀 것
 - 디자인은 Figma 로 관리한다(사용자 결정). 화면이나 스타일을 바꾸기 전에 `DESIGN.md` 를 볼 것

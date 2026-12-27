@@ -6,6 +6,7 @@ import { countSave, getTimetable } from './api';
 import { dday, longDate, shortDate, today } from './dates';
 import type { Page, Route } from './links';
 import { SAMPLE_ID } from './links';
+import { expireMonths } from './months';
 import { back, closeSheet, go, linkTo } from './router';
 import { dropLibrary, inLibrary, loadCached, loadPicks, putLibrary } from './storage';
 import { message, say } from './toast';
@@ -85,12 +86,12 @@ export const Mini = ({ thumb }: { thumb: Thumb }) => (
 /** 내 시간표에 넣는다. 서버에는 저장한 사람 수만 알린다 */
 export async function saveToLibrary(id: string, known?: Parameters<typeof putLibrary>[1]) {
   putLibrary(id, known ?? loadCached(id) ?? (await getTimetable(id)).data);
-  if (id !== SAMPLE_ID) countSave(id, true);
+  if (id !== SAMPLE_ID) { countSave(id, true); expireMonths(); }
 }
 export function removeFromLibrary(id: string) {
   const tt = loadCached(id), at = loadPicks(id).length;
   dropLibrary(id);
-  if (id !== SAMPLE_ID) countSave(id, false);
+  if (id !== SAMPLE_ID) { countSave(id, false); expireMonths(); }
   say(at ? '내 시간표에서 뺐습니다. 고른 공연은 남아 있습니다' : '내 시간표에서 뺐습니다', tt ? { label: '되돌리기', run: () => { saveToLibrary(id, tt).catch(() => {}); } } : undefined);
 }
 

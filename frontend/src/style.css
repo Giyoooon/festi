@@ -110,11 +110,24 @@ input::placeholder{color:var(--muted)}
 .week,.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
 .week span{text-align:center;font-size:12px;font-weight:500;color:var(--muted);padding:4px 0}
 .days{row-gap:2px;padding-bottom:6px}
-.day{display:flex;flex-direction:column;align-items:center;gap:2px;height:44px;padding:5px 2px 2px;border-radius:var(--r-sm);overflow:hidden}
+.day{display:flex;flex-direction:column;align-items:center;gap:1px;height:48px;padding:4px 1px 2px;border-radius:var(--r-sm);overflow:hidden}
 .day b{font-family:var(--display);font-size:14px;line-height:1.2}
-.day small{display:flex;align-items:center;gap:1px;font-size:12px;font-weight:700;line-height:1.2;color:var(--green)}
+.num{position:relative;width:100%;text-align:center;line-height:1.2}
+.num small{position:absolute;right:1px;top:2px;font-size:10px;line-height:1.2}
+.num .icon{position:absolute;left:1px;top:3px;color:var(--pick)}
+/* 이름은 두 줄까지. 초록은 시간표가 있는 공연, 회색은 아직 없는 공연 */
+.name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;width:100%;border-radius:3px;padding:0 1px;font-size:10px;font-weight:500;line-height:1.15;letter-spacing:-.04em;text-align:center;overflow-wrap:normal;color:var(--muted)}
+.name.has{color:var(--green);font-weight:700}
 .day.hot{box-shadow:inset 0 0 0 1px var(--green)}
-.hot-key{display:flex;align-items:center;gap:3px;font-size:13px;color:var(--green)}
+.keys{display:flex;gap:10px;font-size:13px}
+.keys span{display:flex;align-items:center;gap:4px}
+.keys .icon,.liked{color:var(--pick)}
+.key-hot i{width:12px;height:12px;border:1px solid var(--green);border-radius:3px}
+.liked{display:flex;align-items:center;gap:5px;font-weight:700}
+.event-row .liked .icon{color:inherit}
+p.liked{padding:6px 0 10px}
+.sheet p.liked{color:var(--pick)}
+.source{color:var(--muted);font-size:10.5px;letter-spacing:-.03em;line-height:1.3;text-align:center}
 .day.out{opacity:.35}
 .day.now b{color:var(--green);text-decoration:underline;text-underline-offset:3px}
 .day[aria-pressed="true"]{background:var(--panel);box-shadow:inset 0 0 0 2px var(--pick);opacity:1}
@@ -123,7 +136,9 @@ input::placeholder{color:var(--muted)}
   .calendar{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
   .calendar .page{flex:1;min-height:0;display:flex;flex-direction:column;padding-bottom:calc(64px + var(--safe))}
   .calendar .page>*{flex:none}
-  .calendar .day-list{flex:1;min-height:0;margin:0 -16px;padding:4px 16px 12px;overflow-y:auto;overscroll-behavior:contain;border-top:1px solid var(--line)}
+  .calendar .day-list{flex:1;min-height:0;margin:0 -16px;padding:2px 16px 16px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;mask-image:linear-gradient(#000 calc(100% - 16px),transparent)}
+  .calendar .day-list::-webkit-scrollbar{display:none}
+  .calendar .source{margin:0 -12px;padding:4px 0 5px}
 }
 .event-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 12px 12px 14px;background:var(--panel);border-radius:var(--r-lg)}
 .event-row>span{flex:1;min-width:0}

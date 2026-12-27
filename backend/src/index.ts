@@ -70,7 +70,9 @@ async function handle(req: Request, env: Env): Promise<Response> {
   if (path === '/api/timetables' && m === 'POST') {
     await requireHuman(env, req.headers.get('X-Human-Pass'));
     await limit(env, 'create', ip);
-    return json(await timetables.create(env.DB, await readJson(req)), 201);
+    const made = await timetables.create(env.DB, await readJson(req));
+    board.forgetMonths(env.DB);
+    return json(made, 201);
   }
   if (path === '/api/board' && m === 'GET') {
     await limit(env, 'board', ip);
@@ -118,8 +120,8 @@ async function handle(req: Request, env: Env): Promise<Response> {
     const token = req.headers.get('X-Edit-Token');
     if (m === 'GET') return json(await timetables.get(env.DB, id));
     if (m === 'PUT' || m === 'DELETE') await limit(env, 'write', ip);
-    if (m === 'PUT') return json(await timetables.update(env.DB, id, token, await readJson(req)));
-    if (m === 'DELETE') { await timetables.remove(env.DB, id, token); return json({ ok: true }); }
+    if (m === 'PUT') { const saved = await timetables.update(env.DB, id, token, await readJson(req)); board.forgetMonths(env.DB); return json(saved); }
+    if (m === 'DELETE') { await timetables.remove(env.DB, id, token); board.forgetMonths(env.DB); return json({ ok: true }); }
   }
   return json({ error: 'not found' }, 404);
 }

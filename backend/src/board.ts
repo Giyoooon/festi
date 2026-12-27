@@ -1,5 +1,6 @@
 // 공개 목록과 저장·신고 수. 작성자가 공개한 것(is_listed = 1)만 나온다
 import { summarize, type Listed } from '../../shared/summary';
+import type { Timetable } from '../../shared/timetable';
 import { hash, NotFound, REPORT_LIMIT } from './timetables';
 
 export class BadQuery extends Error {}
@@ -10,13 +11,24 @@ const toListed = (r: Row): Listed => ({ ...summarize(r.id, JSON.parse(r.data)), 
 /** 한국 날짜 YYYY-MM-DD */
 export const koreaDate = (now: number) => new Date(now + 9 * 3600_000).toISOString().slice(0, 10);
 
+/** 달력용 목록은 모두에게 같으므로 잠시 기억해 두고 다시 쓴다 (시간표를 통째로 읽고 푸는 일이 가장 무겁다) */
+export const MONTH_CACHE_MS = 60_000;
+const months = new WeakMap<D1Database, Map<string, { at: number; items: Listed[] }>>();
+/** 시간표나 저장 수가 바뀌면 비운다. 다른 서버에 남은 것은 1분 뒤 사라진다 */
+export const forgetMonths = (db: D1Database) => { months.delete(db); };
+
 export async function list(db: D1Database, q: URLSearchParams, now = Date.now()): Promise<{ items: Listed[]; more: boolean }> {
   const month = q.get('month');
   if (month !== null) {
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new BadQuery('month 는 YYYY-MM 형식이어야 합니다');
+    const kept = months.get(db) ?? new Map<string, { at: number; items: Listed[] }>(), hit = kept.get(month);
+    if (hit && now - hit.at < MONTH_CACHE_MS) return { items: hit.items, more: false };
     const { results } = await db.prepare('SELECT id, data, save_count FROM timetables WHERE is_listed = 1 AND event_date BETWEEN ? AND ? ORDER BY event_date, save_count DESC LIMIT 200')
       .bind(month + '-01', month + '-31').all<Row>();
-    return { items: results.map(toListed), more: false };
+    const items = results.map(r => ({ ...toListed(r), names: [...new Set((JSON.parse(r.data) as Timetable).items.map(i => i.name))] }));
+    if (kept.size > 24) kept.clear();
+    kept.set(month, { at: now, items }); months.set(db, kept);
+    return { items, more: false };
   }
   const page = Number(q.get('page') ?? 0);
   if (!Number.isInteger(page) || page < 0 || page > 500) throw new BadQuery('page 가 잘못됐습니다');
@@ -44,4 +56,5 @@ export async function react(db: D1Database, id: string, kind: 'save' | 'report',
     db.prepare(`UPDATE timetables SET ${kind === 'save' ? 'save_count' : 'report_count'} = ${count} WHERE id = ?`).bind(kind, id),
     db.prepare('UPDATE timetables SET is_listed = 0 WHERE id = ? AND report_count >= ?').bind(id, REPORT_LIMIT),
   ]);
+  forgetMonths(db);
 }

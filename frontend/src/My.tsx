@@ -4,6 +4,7 @@ import { loginUrl } from './api';
 import kakaoButton from './assets/kakao-login.png';
 import { isPast, today } from './dates';
 import { upcoming } from './Home';
+import { knownNames } from './months';
 import { closeSheet, openSheet, useLocation } from './router';
 import { loadArtists, loadCached, loadLibrary, sameName, saveArtists } from './storage';
 import { say } from './toast';
@@ -59,7 +60,7 @@ function LoginNote({ busy }: { busy: boolean }) {
 /** 이름을 직접 쓰거나, 저장한 시간표에 나오는 가수 중에서 고른다 */
 function ArtistSheet() {
   const [name, setName] = useState(''), artists = loadArtists(), liked = new Set(artists.map(sameName)), q = sameName(name);
-  const known = [...new Map(loadLibrary().flatMap(x => loadCached(x.id)?.items ?? []).map(i => [sameName(i.name), i.name])).entries()];
+  const known = [...new Map([...knownNames(), ...loadLibrary().flatMap(x => loadCached(x.id)?.items ?? []).map(i => i.name)].map(n => [sameName(n), n])).entries()];
   const found = known.filter(([k]) => k.includes(q)).slice(0, 30);
   const toggle = (n: string) => saveArtists(liked.has(sameName(n)) ? artists.filter(a => sameName(a) !== sameName(n)) : [...artists, n]);
   return (
@@ -68,7 +69,7 @@ function ArtistSheet() {
         <input aria-label="가수 이름" placeholder="가수 이름" value={name} maxLength={100} onChange={e => setName(e.target.value)} />
         <button className="btn primary" disabled={!name.trim()}>추가</button>
       </form>
-      {found.length > 0 && <><h3>내 시간표에 나오는 가수</h3><div className="row scrolly">{found.map(([k, n]) => <button key={k} type="button" className={'artist' + (liked.has(k) ? ' on' : '')} aria-pressed={liked.has(k)} onClick={() => toggle(n)}><Icon name="heart" size={18} fill={liked.has(k)} />{n}</button>)}</div></>}
+      {found.length > 0 && <><h3>시간표에 나오는 가수</h3><div className="row scrolly">{found.map(([k, n]) => <button key={k} type="button" className={'artist' + (liked.has(k) ? ' on' : '')} aria-pressed={liked.has(k)} onClick={() => toggle(n)}><Icon name="heart" size={18} fill={liked.has(k)} />{n}</button>)}</div></>}
     </Sheet>
   );
 }

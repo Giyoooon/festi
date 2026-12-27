@@ -5,7 +5,9 @@ import { canParse, createTimetable, parsePhotos, updateTimetable } from './api';
 import { dropStage, emptyDraft, itemProblem, newItemId, newStage, putItem } from '../../shared/draft';
 import { MAX_PHOTOS, shrink } from './photo';
 import { back, closeSheet, go, openSheet, setGuard, useLocation } from './router';
-import { putLibrary, saveEditToken } from './storage';
+import { likedIn, likedText } from './artists';
+import { expireMonths } from './months';
+import { loadArtists, putLibrary, saveEditToken } from './storage';
 import type { Doc } from './TimetablePage';
 import { message, say } from './toast';
 import { AppBar, Confirm, Icon, Sheet, vars } from './ui';
@@ -69,9 +71,11 @@ export function Editor({ start, saved, onSaved }: Props) {
         putLibrary(id, clean);
         closeSheet(() => { go({ id }, { replace: true }); openSheet('saved', { kept }); });   // 추가 화면을 시간표로 바꿔서, 뒤로 가면 메인이 나오게
       }
+      expireMonths();
     } catch (e) { say(message(e)); setBusy(false); }
   };
 
+  const liked = likedIn(tt.items.map(i => i.name), loadArtists());
   const noTitle = !tt.title.trim();
   const list = tt.items.filter(i => i.stageId === stage.id).sort((a, b) => mins(a.start, tt.dayStartHour) - mins(b.start, tt.dayStartHour));
   return (
@@ -97,6 +101,7 @@ export function Editor({ start, saved, onSaved }: Props) {
           <div>
           {shots.length > 0 && <div className="review-note"><strong>사진과 맞는지 확인해 주세요{tt.items.some(i => doubt.has(i.id)) && ` · 확인 필요 ${tt.items.filter(i => doubt.has(i.id)).length}개`}</strong>{!tt.title.trim() && <p>제목을 읽지 못했습니다. 뒤로 가서 제목을 적어 주세요.</p>}{notes.map((n, i) => <p key={i}>{n}</p>)}</div>}
           <p className="hint">스테이지를 고르고 공연을 추가하세요. {tt.dayStartHour}시 전은 다음 날로 봅니다.</p>
+          {liked.length > 0 && <p className="liked" role="status"><Icon name="heart" size={16} fill />{likedText(liked)}</p>}
           <div className="row chips">
             {tt.stages.map((s, i) => <button key={s.id} type="button" className="chip" aria-pressed={s.id === stage.id} onClick={() => setStageId(s.id)}><i style={{ background: stageColor(tt, i) }} />{s.name}{tt.items.some(x => x.stageId === s.id && doubt.has(x.id)) && <Icon name="warning" size={16} />}</button>)}
             {tt.stages.length < 20 && <button type="button" className="chip add" onClick={() => { const s = newStage(tt.stages, `스테이지 ${tt.stages.length + 1}`); change({ ...tt, stages: [...tt.stages, s] }); setStageId(s.id); openSheet('stage', s.id); }}><Icon name="plus" size={16} />스테이지</button>}
