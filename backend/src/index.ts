@@ -1,0 +1,86 @@
+// festi-api — 페스티벌 타임테이블 API (Cloudflare Worker)
+//   GET    /api/health
+//   POST   /api/human             사람 확인(Turnstile) → 24시간 통과증 (src/human.ts)
+//   POST   /api/timetables        저장 → { id, editToken }        X-Human-Pass
+//   GET    /api/timetables/:id    조회 → { id, data, createdAt, updatedAt }
+//   PUT    /api/timetables/:id    수정                            X-Edit-Token
+//   DELETE /api/timetables/:id    삭제                            X-Edit-Token
+import { InvalidTimetable } from '../../shared/timetable';
+import { NeedHuman, requireHuman, verifyHuman } from './human';
+import { clientIp, limit, NO_INDEX, ROBOTS_TXT, TooMany } from './security';
+import * as timetables from './timetables';
+import type { Env } from './types';
+export { Guard } from './guard';
+
+class BadRequest extends Error {}
+class TooLarge extends Error {}
+const MAX_BODY = 200_000;   // 공연 500개도 넉넉히 들어가는 크기
+
+const json = (data: unknown, status = 200, headers: Record<string, string> = {}) =>
+  new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers } });
+
+function corsHeaders(req: Request, env: Env): Record<string, string> {
+  const origin = req.headers.get('Origin');
+  const allowed = (env.ALLOWED_ORIGINS ?? '').split(',').map(s => s.trim()).filter(Boolean);
+  if (!origin || !allowed.includes(origin)) return {};
+  return {
+    'Access-Control-Allow-Origin': origin,
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, X-Human-Pass, X-Edit-Token',
+    'Access-Control-Max-Age': '86400',
+    Vary: 'Origin',
+  };
+}
+
+async function readJson(req: Request): Promise<unknown> {
+  if (Number(req.headers.get('Content-Length')) > MAX_BODY) throw new TooLarge('내용이 너무 큽니다');
+  const text = await req.text();
+  if (text.length > MAX_BODY) throw new TooLarge('내용이 너무 큽니다');
+  try { return JSON.parse(text); } catch { throw new BadRequest('JSON 본문이 필요합니다'); }
+}
+
+async function handle(req: Request, env: Env): Promise<Response> {
+  const path = new URL(req.url).pathname.replace(/\/+$/, ''), m = req.method, ip = clientIp(req);
+  if (path === '/robots.txt') return new Response(ROBOTS_TXT, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+  if (path === '/api/health') return json({ ok: true });
+
+  if (path === '/api/human' && m === 'POST') {
+    await limit(env, 'human', ip);
+    return json(await verifyHuman(env, await readJson(req), ip));
+  }
+  if (path === '/api/timetables' && m === 'POST') {
+    await requireHuman(env, req.headers.get('X-Human-Pass'));
+    await limit(env, 'create', ip);
+    return json(await timetables.create(env.DB, await readJson(req)), 201);
+  }
+  const id = path.match(/^\/api\/timetables\/([A-Za-z0-9_-]{1,64})$/)?.[1];
+  if (id) {
+    const token = req.headers.get('X-Edit-Token');
+    if (m === 'GET') return json(await timetables.get(env.DB, id));
+    if (m === 'PUT' || m === 'DELETE') await limit(env, 'write', ip);
+    if (m === 'PUT') return json(await timetables.update(env.DB, id, token, await readJson(req)));
+    if (m === 'DELETE') { await timetables.remove(env.DB, id, token); return json({ ok: true }); }
+  }
+  return json({ error: 'not found' }, 404);
+}
+
+function errorResponse(e: unknown): Response {
+  if (e instanceof NeedHuman) return json({ error: e.message, needHuman: true }, 401);
+  if (e instanceof TooMany) return json({ error: e.message }, 429, { 'Retry-After': '60' });
+  if (e instanceof TooLarge) return json({ error: e.message }, 413);
+  if (e instanceof BadRequest || e instanceof InvalidTimetable) return json({ error: e.message }, 400);
+  if (e instanceof timetables.NotFound) return json({ error: e.message }, 404);
+  if (e instanceof timetables.Forbidden) return json({ error: e.message }, 403);
+  console.error(e);
+  return json({ error: '서버 오류가 났습니다. 잠시 뒤 다시 해 주세요' }, 500);
+}
+
+export default {
+  async fetch(req: Request, env: Env): Promise<Response> {
+    const cors = corsHeaders(req, env);
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    const res = await handle(req, env).catch(errorResponse);
+    for (const [k, v] of Object.entries({ ...cors, ...NO_INDEX })) res.headers.set(k, v);
+    return res;
+  },
+} satisfies ExportedHandler<Env>;
