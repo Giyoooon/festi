@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>카운트다운 타임테이블</title>
+<meta name="claude:search" content="연말 카운트다운 음악 페스티벌의 스테이지별 공연 시간표. 세로 시간축과 네 개의 열로 된 격자에서 가수를 누르면 내 타임테이블에 담기고, 시간이 겹치는 공연과 공연 사이 여유 시간을 알려준다. 휴대폰에서는 좌우로 밀어 스테이지를 넘기고 아래 막대에서 고른 목록을 연다. 검은 배경에 네온 색 블록을 쓴 포스터풍 페스티벌 스케줄 플래너. 아래에 홀별 스테이지와 편의시설 위치를 그린 행사장 약도가 있다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* 단일 다크 테마(포스터의 세계관 유지). 레이아웃: 넓은 화면은 시간 격자 + 오른쪽 패널, 휴대폰은 2열씩 좌우로 넘기는 격자 + 하단 막대 */
+:root{
+  color-scheme:dark;
+  --bg:#0b0d0c; --panel:#141716; --line:#39403d; --half:#222725; --text:#f4f7f5; --muted:#aab4ae;
+  --blue:#19d9f5; --orange:#ff6a33; --white:#eef1ef; --green:#2ff253; --pick:#ff3ea5;
+  --display:"Chakra Petch","IBM Plex Sans KR",system-ui,sans-serif;
+  --body:"IBM Plex Sans KR",system-ui,-apple-system,"Malgun Gothic",sans-serif;
+  --axis:54px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--text);font-family:var(--body);font-size:15px;line-height:1.5}
+button{font:inherit;color:inherit}
+a{color:var(--green)}
+:focus-visible{outline:2px solid var(--pick);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding:18px 16px 12px;max-width:1280px;margin:0 auto}
+.top h1{font-family:var(--display);font-size:22px;line-height:1.2;margin:0 0 6px;letter-spacing:.02em;text-wrap:balance}
+.top p{margin:0;color:var(--muted);font-size:14px;max-width:65ch}
+.top .yr{color:var(--pick)}
+.top .swipe{display:none;color:var(--text);margin-top:6px}
+@media (max-width:860px){.top h1{font-size:19px}.top .swipe{display:block}}
+</style>
+<header class="top">
+  <h1>COUNTDOWN FANTASY TIMETABLE <span class="yr">2026–2027</span></h1>
+  <p>가수를 누르면 내 타임테이블에 담기고, 다시 누르면 빠집니다. 티켓 부스와 짐 보관 부스는 12:30에 엽니다. <a href="#map">행사장 지도 보기</a></p>
+  <p class="swipe">← 좌우로 밀면 다른 스테이지가 보입니다 →</p>
+</header>
+
+<style>
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;max-width:1280px;margin:0 auto;padding:0 16px 24px;align-items:start}
+.tt{border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.heads-wrap{position:sticky;top:0;z-index:5;overflow:hidden;background:var(--panel);border-bottom:1px solid var(--line);border-radius:10px 10px 0 0}
+.scroll{overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-left:var(--axis)}
+.heads,.grid{display:grid;grid-template-columns:var(--axis) repeat(4,minmax(0,1fr));column-gap:6px;padding-right:8px}
+.heads{padding-top:8px;padding-bottom:8px}
+.corner{position:sticky;left:0;background:var(--panel);z-index:2}
+.head{font-family:var(--display);font-weight:700;font-size:13px;line-height:1.2;letter-spacing:.03em;padding:7px 4px;border:1.5px solid currentColor;border-radius:6px;text-align:center;background:none;cursor:pointer}
+.head small{display:block;font-weight:500;font-size:11px;opacity:.85;margin-top:2px}
+.grid{padding-top:14px;padding-bottom:14px}
+.axis,.col{position:relative}
+.axis{position:sticky;left:0;z-index:3;background:var(--panel)}
+.col{border-left:1px solid var(--line);scroll-snap-align:start;
+  background:repeating-linear-gradient(to bottom,var(--line) 0 1px,transparent 1px 60px,var(--half) 60px 61px,transparent 61px 120px)}
+.axis span{position:absolute;right:6px;transform:translateY(-50%);font-family:var(--display);font-size:13px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.axis span.mid{color:var(--pick)}
+.mark{position:absolute;left:4px;right:4px;transform:translateY(-50%);font-family:var(--display);font-size:11px;font-weight:700;letter-spacing:.04em;text-align:center;padding:2px 4px;border:1px solid currentColor;border-radius:4px;background:var(--bg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mark.cd{color:var(--pick)}
+.hny{position:absolute;left:0;right:0;transform:translateY(-50%);text-align:center;font-family:var(--display);font-size:12px;font-weight:700;letter-spacing:.14em;color:var(--pick)}
+.slot{position:absolute;left:4px;right:4px;border:0;border-radius:8px;padding:6px 8px;text-align:left;cursor:pointer;color:#04100a;overflow:hidden;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.slot b{font-size:15px;font-weight:700;line-height:1.2;display:block;overflow-wrap:anywhere}
+.slot i{font-style:normal;font-family:var(--display);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.slot[aria-pressed="true"]{outline:4px solid var(--pick);outline-offset:-1px;box-shadow:0 0 0 2px var(--bg) inset}
+.slot[aria-pressed="true"] b::before{content:"✓ "}
+.c-blue{color:var(--blue)}.c-orange{color:var(--orange)}.c-white{color:var(--white)}.c-green{color:var(--green)}
+.slot.c-blue{background:var(--blue)}.slot.c-orange{background:var(--orange)}.slot.c-white{background:var(--white)}.slot.c-green{background:var(--green)}
+.slot.c-blue,.slot.c-orange,.slot.c-white,.slot.c-green{color:#04100a}
+.extra{margin-top:12px;padding:12px 14px;border:1px solid var(--green);border-radius:10px;font-size:14px;color:var(--text)}
+.extra strong{color:var(--green);font-family:var(--display);letter-spacing:.04em;margin-right:8px}
+.extra div+div{margin-top:6px}
+@media (max-width:860px){
+  :root{--axis:44px}
+  .wrap{grid-template-columns:minmax(0,1fr);padding:0 10px 16px}
+  .heads,.grid{grid-template-columns:var(--axis) repeat(4,calc(50vw - 40px));width:max-content}
+  .axis span{font-size:12px;right:4px}
+}
+</style>
+<main class="wrap">
+  <div>
+    <div class="tt">
+      <div class="heads-wrap" id="headsWrap"><div class="heads" id="heads"><div class="corner"></div></div></div>
+      <div class="scroll" id="scroll"><div class="grid" id="grid"><div class="axis" id="axis"></div></div></div>
+    </div>
+    <div class="extra">
+      <div><strong>상시</strong>1인 트램펄린 · DIY 나만의 깃발 만들기 · 윷놀이왕 선발대회 · F&amp;B · 피크닉부스 · PHOTOGRAY · 포토존 등</div>
+      <div><strong>15:50–19:50</strong>소리지르는 네가 챔피언</div>
+      <div><strong>ART ZONE</strong>바이닐 &amp; 악세사리 · 아티스트 &amp; 레이블부스 등</div>
+      <div><strong>접수 13:20~</strong>CONTENTS &amp; EVENT 프로그램 사전 접수, 선착순 마감</div>
+    </div>
+  </div>
+
+<style>
+.side{position:sticky;top:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);max-height:calc(100vh - 24px);overflow:auto}
+.side-top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px}
+.side-toggle{background:none;border:0;padding:0;text-align:left;font-family:var(--display);font-size:16px;font-weight:700;letter-spacing:.03em;flex:1;cursor:default}
+.side-toggle .caret{display:none}
+.side-body{padding:0 14px 14px}
+.clear{background:none;border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:13px;color:var(--muted);cursor:pointer}
+.clear:hover{color:var(--text);border-color:var(--muted)}
+.empty{color:var(--muted);font-size:14px;margin:0}
+.picks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.pick{display:grid;grid-template-columns:5px 1fr auto;gap:10px;align-items:center;background:var(--bg);border-radius:8px;padding:8px 4px 8px 0;overflow:hidden}
+.pick .bar{align-self:stretch;background:currentColor;border-radius:0 3px 3px 0}
+.pick .tm{font-family:var(--display);font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--text)}
+.pick .nm{font-size:16px;font-weight:700;line-height:1.25;color:var(--text);overflow-wrap:anywhere}
+.pick .st{font-size:12px;font-weight:500}
+.pick button{background:none;border:0;color:var(--muted);cursor:pointer;font-size:22px;line-height:1;width:40px;height:40px;border-radius:6px}
+.pick button:hover{color:var(--text)}
+.gap{font-size:13px;color:var(--muted);padding-left:15px}
+.gap.clash{color:var(--pick);font-weight:700}
+@media (max-width:860px){
+  body{padding-bottom:64px}
+  .side{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:10;max-height:70vh;border-radius:14px 14px 0 0;border-width:1px 0 0;box-shadow:0 -8px 24px #000c}
+  .side-top{padding:0 14px;min-height:56px}
+  .side-toggle{cursor:pointer;min-height:56px}
+  .side-toggle .caret{display:inline-block;margin-left:6px;color:var(--muted);transition:transform .15s}
+  .side.open .side-toggle .caret{transform:rotate(180deg)}
+  .side:not(.open) .side-body,.side:not(.open) .clear{display:none}
+}
+</style>
+  <aside class="side" id="side">
+    <div class="side-top">
+      <button class="side-toggle" id="toggle" type="button" aria-expanded="false">내 타임테이블 <span id="count" class="c-green"></span><span class="caret" aria-hidden="true">▲</span></button>
+      <button class="clear" id="clear" type="button" hidden>모두 지우기</button>
+    </div>
+    <div class="side-body" aria-live="polite">
+      <ul class="picks" id="picks"></ul>
+      <p class="empty" id="empty">시간표에서 가수를 누르면 여기에 시간순으로 담깁니다. 시간이 겹치면 표시해 드립니다.</p>
+    </div>
+  </aside>
+</main>
+
+<style>
+.map{max-width:1280px;margin:0 auto;padding:8px 16px 32px;scroll-margin-top:8px}
+.map h2{font-family:var(--display);font-size:19px;letter-spacing:.04em;margin:0 0 4px}
+.map p{margin:0 0 10px;color:var(--muted);font-size:14px;max-width:65ch}
+.map .mscroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.map svg{display:block;min-width:1010px;width:100%;height:auto}
+.map svg text{font-family:var(--body);fill:var(--text)}
+.m-hall{fill:#1b201e;stroke:var(--muted);stroke-width:1.5}
+.m-hl{font-family:var(--display)!important;font-size:14px;font-weight:700;fill:var(--muted)!important;letter-spacing:.08em}
+.m-zone{font-size:13px;fill:var(--muted)!important}
+.m-stage{font-family:var(--display)!important;font-size:16px;font-weight:700}
+.m-gate{font-family:var(--display)!important;font-size:11px;font-weight:700;fill:var(--green)!important;letter-spacing:.04em}
+.m-chip text{font-size:11px;font-weight:700;fill:#04100a}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:13px;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--c);margin-right:6px;vertical-align:-1px}
+@media (max-width:860px){.map{padding:8px 10px 24px}}
+</style>
+<section class="map" id="map">
+  <h2>FESTIVAL MAP</h2>
+  <p>공식 지도를 보고 위치 관계만 옮긴 약도입니다. 거리와 크기는 정확하지 않으니 현장에서는 공식 지도를 우선하세요. 휴대폰에서는 좌우로 밀어서 봅니다.</p>
+  <div class="mscroll">
+    <svg id="mapsvg" viewBox="0 0 1010 690" role="img" aria-label="행사장 약도: 위쪽에 홀 6, 7A, 7B, 8, 아래쪽에 홀 10A, 9">
+      <text class="m-hl" x="140" y="34" text-anchor="middle">HALL 6</text>
+      <text class="m-hl" x="362" y="34" text-anchor="middle">HALL 7A</text>
+      <text class="m-hl" x="543" y="34" text-anchor="middle">HALL 7B</text>
+      <text class="m-hl" x="814" y="34" text-anchor="middle">HALL 8</text>
+      <rect class="m-hall" x="50" y="45" width="180" height="155"/>
+      <rect class="m-hall" x="272" y="45" width="181" height="255"/>
+      <rect class="m-hall" x="453" y="45" width="180" height="255"/>
+      <rect class="m-hall" x="633" y="45" width="362" height="255"/>
+      <rect class="m-hall" x="380" y="365" width="208" height="293"/>
+      <rect class="m-hall" x="600" y="365" width="395" height="293"/>
+      <text class="m-hl" x="484" y="680" text-anchor="middle">HALL 10A</text>
+      <text class="m-hl" x="797" y="680" text-anchor="middle">HALL 9</text>
+
+      <text class="m-stage" x="362" y="92" text-anchor="middle" style="fill:var(--white)">WHITEMOON LOUNGE</text>
+      <text class="m-zone" x="362" y="150" text-anchor="middle">Standing Zone</text>
+      <rect x="972" y="80" width="14" height="170" rx="3" style="fill:var(--orange)"/>
+      <text class="m-stage" x="960" y="150" text-anchor="end" style="fill:var(--orange)">VIVID PLANET 27</text>
+      <text class="m-zone" x="960" y="172" text-anchor="end">Standing Zone</text>
+      <rect x="972" y="420" width="14" height="180" rx="3" style="fill:var(--blue)"/>
+      <text class="m-stage" x="960" y="500" text-anchor="end" style="fill:var(--blue)">STATION STARDUST</text>
+      <text class="m-zone" x="960" y="522" text-anchor="end">Standing Zone</text>
+
+      <rect x="386" y="445" width="26" height="205" style="fill:var(--orange);opacity:.35"/>
+      <rect x="386" y="624" width="140" height="26" style="fill:var(--orange);opacity:.35"/>
+      <text class="m-zone" x="399" y="540" text-anchor="middle" transform="rotate(-90 399 540)" style="fill:var(--orange)!important">F&amp;B</text>
+      <rect x="436" y="462" width="112" height="100" style="fill:none;stroke:var(--line);stroke-dasharray:4 3"/>
+      <text class="m-zone" x="492" y="545" text-anchor="middle" style="fill:var(--orange)!important">Food Zone</text>
+
+      <path d="M0 335H250m-12-8 12 8-12 8" fill="none" stroke="var(--text)" stroke-width="1.5"/>
+      <text x="20" y="322" style="font-size:14px">GTX 킨텍스역 방면</text>
+      <text x="262" y="340" style="font-size:14px">Entrance</text>
+
+      <text class="m-gate" x="88" y="195" text-anchor="middle">GATE</text>
+      <text class="m-gate" x="507" y="295" text-anchor="middle">7B GATE</text>
+      <text class="m-gate" x="790" y="295" text-anchor="middle">8A GATE</text>
+      <text class="m-gate" x="445" y="379" text-anchor="middle">10A GATE</text>
+      <text class="m-gate" x="797" y="379" text-anchor="middle">9B GATE</text>
+    </svg>
+  </div>
+  <div class="legend">
+    <span style="--c:var(--white)">화장실</span><span style="--c:var(--orange)">주류 부스 · F&amp;B · 취식존</span><span style="--c:#ff6b81">의료부스 · 손목밴드 교환</span><span style="--c:var(--green)">물품보관소 · 인포메이션 · 부스 · 흡연 구역</span><span style="--c:var(--pick)">콘텐츠존</span><span style="--c:#5aa2ff">포토 (아이콘으로 추정)</span>
+  </div>
+</section>
+
+<script>
+const START = 13 * 60, END = 29 * 60, PPM = 2;   // 13:00 ~ 다음날 05:00, 30분 = 60px
+const STAGES = [
+  { id: 'blue',   name: 'STATION STARDUST', hall: 'HALL 9', door: '14:50' },
+  { id: 'orange', name: 'VIVID PLANET 27',  hall: 'HALL 8', door: '13:20' },
+  { id: 'white',  name: 'WHITEMOON LOUNGE', hall: 'HALL 7', door: '17:00' },
+  { id: 'green',  name: 'CONTENTS & EVENT', hall: 'HALL 7', door: null }
+];
+// [stage, 이름, 시작, 종료(null = 원본에 종료 시간 없음)]
+const ITEMS = [
+  ['blue','Tokai','15:30','16:10'], ['blue','까치산','16:30','17:10'], ['blue','나상현씨밴드','17:30','18:10'],
+  ['blue','지소쿠리클럽','18:30','19:10'], ['blue','Dragon Pony','19:30','20:20'], ['blue','극동아시아타이거즈','20:40','21:30'],
+  ['blue','터치드','22:00','22:50'], ['blue','혁오','23:20','00:20'], ['blue','실리카겔','00:50','01:40'], ['blue','Lacuna','02:00',null],
+  ['orange','58D','14:00','14:30'], ['orange','컨파인드 화이트','14:50','15:30'], ['orange','AxMxP','15:50','16:30'],
+  ['orange','캔트비블루','16:50','17:30'], ['orange','오월오일','17:50','18:40'], ['orange','ONEWE','19:00','19:50'],
+  ['orange','Redoor','20:20','21:10'], ['orange','FTISLAND','21:40','22:30'], ['orange','CNBLUE','23:00','23:50'], ['orange','LUCY','00:20',null],
+  ['white','FuturePeerClub','17:30','18:10'], ['white','산보','18:30','19:10'], ['white','OYSTERS','19:30','20:10'],
+  ['white','포저군단','20:30','21:10'], ['white','LOW HIGH LOW','21:30','22:10'], ['white','초록불꽃소년단','22:30','23:20'],
+  ['white','THE SOLUTIONS','23:50','00:40'], ['white','KARDI','01:00','01:50'], ['white','LIFERADIO','02:10','02:50'],
+  ['white','IDIOTAPE','03:10','04:00'], ['white','DJ Funkin Cat (Closing Party)','04:00','05:00'],
+  ['green','새·복·받','14:50','15:20'], ['green','밴드판 컬링 선수권 대회','15:50','16:40'], ['green','새·복·받','17:30','18:00'],
+  ['green','헌 신 줄게 새 신 다오','18:30','19:20'], ['green','베개 싸움 챔피언십 (PFC)','19:50','20:40'],
+  ['green','양말의 온도','21:00','21:40'], ['green','새·복·받','22:10','22:40'], ['green','새·복·받','01:10','01:40']
+].map(([stage, name, s, e]) => ({ id: stage + '-' + s, stage, name, s, e, start: mins(s), end: e ? mins(e) : null }));
+const COUNTDOWN = { blue: '23:10', white: '23:40' };
+
+function mins(hm) { const [h, m] = hm.split(':').map(Number); return (h < 13 ? h + 24 : h) * 60 + m; }
+const y = m => (m - START) * PPM;
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+
+const KEY = 'countdown-timetable-picks';
+let picks = new Set();
+try { picks = new Set(JSON.parse(localStorage.getItem(KEY) || '[]').filter(id => ITEMS.some(i => i.id === id))); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...picks])); } catch (e) {} };
+
+const grid = document.getElementById('grid'), axis = document.getElementById('axis'), heads = document.getElementById('heads');
+const scroller = document.getElementById('scroll'), headsWrap = document.getElementById('headsWrap');
+const H = (END - START) * PPM;
+axis.style.height = H + 'px';
+for (let m = START; m <= END; m += 60) {
+  const h = (m / 60) % 24, s = el('span', h === 0 ? 'mid' : '', String(h).padStart(2, '0') + ':00');
+  s.style.top = y(m) + 'px'; axis.append(s);
+}
+const buttons = {};
+STAGES.forEach(st => {
+  const col = el('div', 'col'); col.style.height = H + 'px';
+  const head = el('button', 'head c-' + st.id, st.name); head.type = 'button';
+  head.append(el('small', '', st.hall));
+  head.addEventListener('click', () => scroller.scrollTo({ left: col.offsetLeft - axis.offsetWidth - 6, behavior: 'smooth' }));
+  heads.append(head);
+  if (st.door) { const d = el('div', 'mark c-' + st.id, 'DOOR OPEN ' + st.door); d.style.top = y(mins(st.door)) + 'px'; col.append(d); }
+  if (COUNTDOWN[st.id]) { const c = el('div', 'mark cd', 'COUNTDOWN EVENT'); c.style.top = y(mins(COUNTDOWN[st.id])) + 'px'; col.append(c); }
+  if (st.id === 'green') { const n = el('div', 'hny', 'HAPPY NEW YEAR'); n.style.top = y(24 * 60) + 'px'; col.append(n); }
+  ITEMS.filter(i => i.stage === st.id).forEach(it => {
+    const b = el('button', 'slot c-' + st.id); b.type = 'button';
+    b.style.top = y(it.start) + 2 + 'px';
+    b.style.height = ((it.end ?? it.start + 40) - it.start) * PPM - 4 + 'px';
+    b.append(el('b', '', it.name), el('i', '', it.s + '–' + (it.e || '')));
+    b.addEventListener('click', () => { picks.has(it.id) ? picks.delete(it.id) : picks.add(it.id); save(); render(); });
+    buttons[it.id] = b; col.append(b);
+  });
+  grid.append(col);
+});
+scroller.addEventListener('scroll', () => { headsWrap.scrollLeft = scroller.scrollLeft; }, { passive: true });
+
+const side = document.getElementById('side'), toggle = document.getElementById('toggle');
+toggle.addEventListener('click', () => toggle.setAttribute('aria-expanded', side.classList.toggle('open')));
+
+function render() {
+  ITEMS.forEach(it => buttons[it.id].setAttribute('aria-pressed', picks.has(it.id)));
+  const list = document.getElementById('picks'); list.textContent = '';
+  const chosen = ITEMS.filter(i => picks.has(i.id)).sort((a, b) => a.start - b.start);
+  let clashes = 0;
+  chosen.forEach((it, n) => {
+    const prev = chosen[n - 1];
+    if (prev) {
+      let g;
+      if (prev.end == null) g = el('li', 'gap', '앞 공연 종료 시간이 원본에 없습니다');
+      else if (it.start < prev.end) { g = el('li', 'gap clash', '⚠ ' + (prev.end - it.start) + '분 겹침'); clashes++; }
+      else g = el('li', 'gap', '여유 ' + (it.start - prev.end) + '분' + (prev.stage !== it.stage ? ' · 스테이지 이동' : ''));
+      list.append(g);
+    }
+    const st = STAGES.find(s => s.id === it.stage);
+    const li = el('li', 'pick c-' + it.stage), body = el('div');
+    body.append(el('div', 'tm', it.s + '–' + (it.e || ' (종료 미표기)')), el('div', 'nm', it.name), el('div', 'st', st.name + ' · ' + st.hall));
+    const x = el('button', '', '×'); x.type = 'button'; x.setAttribute('aria-label', it.name + ' 빼기');
+    x.addEventListener('click', () => { picks.delete(it.id); save(); render(); });
+    li.append(el('span', 'bar'), body, x); list.append(li);
+  });
+  document.getElementById('empty').hidden = chosen.length > 0;
+  document.getElementById('clear').hidden = chosen.length === 0;
+  document.getElementById('count').textContent = chosen.length ? chosen.length + '개' + (clashes ? ' · 겹침 ' + clashes : '') : '0개';
+}
+document.getElementById('clear').addEventListener('click', () => { picks.clear(); save(); render(); });
+render();
+
+// 약도의 시설 표시
+(() => {
+  const C = { wc: 'var(--white)', bar: 'var(--orange)', red: '#ff6b81', g: 'var(--green)', pk: 'var(--pick)', ph: '#5aa2ff' };
+  const chips = [
+    [150,62,'화장실','wc'],[105,120,'손목밴드 교환','red'],[180,150,'물품보관소','g'],[207,235,'인포메이션','g'],
+    [415,205,'주류','bar'],[342,283,'화장실','wc'],
+    [488,68,'콘텐츠존','pk'],[543,68,'MD','g'],[594,68,'아티스트 부스','g'],[480,140,'포토','ph'],[603,155,'포토','ph'],[545,240,'의료','red'],[600,270,'화장실','wc'],
+    [662,68,'주류','bar'],[762,68,'화장실','wc'],[700,270,'화장실','wc'],[962,283,'화장실','wc'],
+    [550,400,'화장실','wc'],[430,425,'포토','ph'],[556,637,'화장실','wc'],
+    [630,400,'화장실','wc'],[962,400,'화장실','wc'],[626,637,'주류','bar'],[668,637,'의료','red'],[743,637,'화장실','wc'],
+    [985,335,'흡연','g']
+  ];
+  const svg = document.getElementById('mapsvg'), NS = 'http://www.w3.org/2000/svg';
+  chips.forEach(([x, y, label, c]) => {
+    const w = [...label].reduce((n, ch) => n + (ch.charCodeAt(0) > 255 ? 11 : 7), 8);
+    const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'm-chip');
+    const r = document.createElementNS(NS, 'rect');
+    r.setAttribute('x', x - w / 2); r.setAttribute('y', y - 10); r.setAttribute('width', w); r.setAttribute('height', 20); r.setAttribute('rx', 4);
+    r.style.fill = C[c];
+    const t = document.createElementNS(NS, 'text');
+    t.setAttribute('x', x); t.setAttribute('y', y + 4); t.setAttribute('text-anchor', 'middle'); t.textContent = label;
+    g.append(r, t); svg.append(g);
+  });
+})();
+</script>
+</body>
+</html>
