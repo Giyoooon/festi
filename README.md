@@ -25,7 +25,7 @@ npm run dev                              # http://localhost:5173
 ## 배포
 
 `prod` 브랜치에 push 하거나 PR 을 머지하면 배포됨 (`.github/workflows/deploy.yml`): 테스트 → API → 화면 → 배포한 커밋을 `main` 에 자동 머지.
-`main` 에 push 하는 것만으로는 배포되지 않음. 문서만 바꾼 push 도 배포되지 않음.
+`main` 에 push 하는 것만으로는 배포되지 않음.
 
 ## 처음 배포할 때 (한 번만)
 

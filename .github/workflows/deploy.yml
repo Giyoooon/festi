@@ -5,7 +5,6 @@ name: Deploy
 on:
   push:
     branches: [prod]
-    paths: ['frontend/**', 'backend/**', 'shared/**', '.github/workflows/deploy.yml']
   workflow_dispatch:
 
 permissions:
