@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1010 730" width="1010" height="730">
+<style>
+text{font-family:'IBM Plex Sans KR',system-ui,-apple-system,'Malgun Gothic',sans-serif;fill:#f4f7f5}
+.m-hall{fill:#1b201e;stroke:#aab4ae;stroke-width:1.5}
+.m-hl{font-family:'Chakra Petch','IBM Plex Sans KR',system-ui,sans-serif!important;font-size:14px;font-weight:700;fill:#aab4ae!important;letter-spacing:.08em}
+.m-zone{font-size:13px;fill:#aab4ae!important}
+.m-stage{font-family:'Chakra Petch','IBM Plex Sans KR',system-ui,sans-serif!important;font-size:16px;font-weight:700}
+.m-gate{font-family:'Chakra Petch','IBM Plex Sans KR',system-ui,sans-serif!important;font-size:11px;font-weight:700;fill:#2ff253!important;letter-spacing:.04em}
+.m-chip text{font-size:11px;font-weight:700;fill:#04100a}
+.m-leg{font-size:13px;fill:#aab4ae}
+</style>
+  <text class="m-hl" x="140" y="34" text-anchor="middle">HALL 6</text>
+  <text class="m-hl" x="362" y="34" text-anchor="middle">HALL 7A</text>
+  <text class="m-hl" x="543" y="34" text-anchor="middle">HALL 7B</text>
+  <text class="m-hl" x="814" y="34" text-anchor="middle">HALL 8</text>
+  <rect class="m-hall" x="50" y="45" width="180" height="155"/>
+  <rect class="m-hall" x="272" y="45" width="181" height="255"/>
+  <rect class="m-hall" x="453" y="45" width="180" height="255"/>
+  <rect class="m-hall" x="633" y="45" width="362" height="255"/>
+  <rect class="m-hall" x="380" y="365" width="208" height="293"/>
+  <rect class="m-hall" x="600" y="365" width="395" height="293"/>
+  <text class="m-hl" x="484" y="680" text-anchor="middle">HALL 10A</text>
+  <text class="m-hl" x="797" y="680" text-anchor="middle">HALL 9</text>
+
+  <text class="m-stage" x="362" y="92" text-anchor="middle" style="fill:#eef1ef">WHITEMOON LOUNGE</text>
+  <text class="m-zone" x="362" y="150" text-anchor="middle">Standing Zone</text>
+  <rect x="972" y="80" width="14" height="170" rx="3" style="fill:#ff6a33"/>
+  <text class="m-stage" x="960" y="150" text-anchor="end" style="fill:#ff6a33">VIVID PLANET 27</text>
+  <text class="m-zone" x="960" y="172" text-anchor="end">Standing Zone</text>
+  <rect x="972" y="420" width="14" height="180" rx="3" style="fill:#19d9f5"/>
+  <text class="m-stage" x="960" y="500" text-anchor="end" style="fill:#19d9f5">STATION STARDUST</text>
+  <text class="m-zone" x="960" y="522" text-anchor="end">Standing Zone</text>
+
+  <rect x="386" y="445" width="26" height="205" style="fill:#ff6a33;opacity:.35"/>
+  <rect x="386" y="624" width="140" height="26" style="fill:#ff6a33;opacity:.35"/>
+  <text class="m-zone" x="399" y="540" text-anchor="middle" transform="rotate(-90 399 540)" style="fill:#ff6a33!important">F&amp;B</text>
+  <rect x="436" y="462" width="112" height="100" style="fill:none;stroke:#39403d;stroke-dasharray:4 3"/>
+  <text class="m-zone" x="492" y="545" text-anchor="middle" style="fill:#ff6a33!important">Food Zone</text>
+
+  <path d="M0 335H250m-12-8 12 8-12 8" fill="none" stroke="#f4f7f5" stroke-width="1.5"/>
+  <text x="20" y="322" style="font-size:14px">GTX 킨텍스역 방면</text>
+  <text x="262" y="340" style="font-size:14px">Entrance</text>
+
+  <text class="m-gate" x="88" y="195" text-anchor="middle">GATE</text>
+  <text class="m-gate" x="507" y="295" text-anchor="middle">7B GATE</text>
+  <text class="m-gate" x="790" y="295" text-anchor="middle">8A GATE</text>
+  <text class="m-gate" x="445" y="379" text-anchor="middle">10A GATE</text>
+  <text class="m-gate" x="797" y="379" text-anchor="middle">9B GATE</text>
+    
+  <g class="m-chip"><rect x="129.5" y="52" width="41" height="20" rx="4" fill="#eef1ef"/><text x="150" y="66" text-anchor="middle">화장실</text></g>
+  <g class="m-chip"><rect x="64.5" y="110" width="81" height="20" rx="4" fill="#ff6b81"/><text x="105" y="124" text-anchor="middle">손목밴드 교환</text></g>
+  <g class="m-chip"><rect x="148.5" y="140" width="63" height="20" rx="4" fill="#2ff253"/><text x="180" y="154" text-anchor="middle">물품보관소</text></g>
+  <g class="m-chip"><rect x="175.5" y="225" width="63" height="20" rx="4" fill="#2ff253"/><text x="207" y="239" text-anchor="middle">인포메이션</text></g>
+  <g class="m-chip"><rect x="400" y="195" width="30" height="20" rx="4" fill="#ff6a33"/><text x="415" y="209" text-anchor="middle">주류</text></g>
+  <g class="m-chip"><rect x="321.5" y="273" width="41" height="20" rx="4" fill="#eef1ef"/><text x="342" y="287" text-anchor="middle">화장실</text></g>
+  <g class="m-chip"><rect x="462" y="58" width="52" height="20" rx="4" fill="#ff3ea5"/><text x="488" y="72" text-anchor="middle">콘텐츠존</text></g>
+  <g class="m-chip"><rect x="532" y="58" width="22" height="20" rx="4" fill="#2ff253"/><text x="543" y="72" text-anchor="middle">MD</text></g>
+  <g class="m-chip"><rect x="553.5" y="58" width="81" height="20" rx="4" fill="#2ff253"/><text x="594" y="72" text-anchor="middle">아티스트 부스</text></g>
+  <g class="m-chip"><rect x="465" y="130" width="30" height="20" rx="4" fill="#5aa2ff"/><text x="480" y="144" text-anchor="middle">포토</text></g>
+  <g class="m-chip"><rect x="588" y="145" width="30" height="20" rx="4" fill="#5aa2ff"/><text x="603" y="159" text-anchor="middle">포토</text></g>
+  <g class="m-chip"><rect x="530" y="230" width="30" height="20" rx="4" fill="#ff6b81"/><text x="545" y="244" text-anchor="middle">의료</text></g>
+  <g class="m-chip"><rect x="579.5" y="260" width="41" height="20" rx="4" fill="#eef1ef"/><text x="600" y="274" text-anchor="middle">화장실</text></g>
+  <g class="m-chip"><rect x="647" y="58" width="30" height="20" rx="4" fill="#ff6a33"/><text x="662" y="72" text-anchor="middle">주류</text></g>
+  <g class="m-chip"><rect x="741.5" y="58" width="41" height="20" rx="4" fill="#eef1ef"/><text x="762" y="72" text-anchor="middle">화장실</text></g>
+  <g class="m-chip"><rect x="679.5" y="260" width="41" height="20" rx="4" fill="#eef1ef"/><text x="700" y="274" text-anchor="middle">화장실</text></g>
+  <g class="m-chip"><rect x="941.5" y="273" width="41" height="20" rx="4" fill="#eef1ef"/><text x="962" y="287" text-anchor="middle">화장실</text></g>
+  <g class="m-chip"><rect x="529.5" y="390" width="41" height="20" rx="4" fill="#eef1ef"/><text x="550" y="404" text-anchor="middle">화장실</text></g>
+  <g class="m-chip"><rect x="415" y="415" width="30" height="20" rx="4" fill="#5aa2ff"/><text x="430" y="429" text-anchor="middle">포토</text></g>
+  <g class="m-chip"><rect x="535.5" y="627" width="41" height="20" rx="4" fill="#eef1ef"/><text x="556" y="641" text-anchor="middle">화장실</text></g>
+  <g class="m-chip"><rect x="609.5" y="390" width="41" height="20" rx="4" fill="#eef1ef"/><text x="630" y="404" text-anchor="middle">화장실</text></g>
+  <g class="m-chip"><rect x="941.5" y="390" width="41" height="20" rx="4" fill="#eef1ef"/><text x="962" y="404" text-anchor="middle">화장실</text></g>
+  <g class="m-chip"><rect x="611" y="627" width="30" height="20" rx="4" fill="#ff6a33"/><text x="626" y="641" text-anchor="middle">주류</text></g>
+  <g class="m-chip"><rect x="653" y="627" width="30" height="20" rx="4" fill="#ff6b81"/><text x="668" y="641" text-anchor="middle">의료</text></g>
+  <g class="m-chip"><rect x="722.5" y="627" width="41" height="20" rx="4" fill="#eef1ef"/><text x="743" y="641" text-anchor="middle">화장실</text></g>
+  <g class="m-chip"><rect x="970" y="325" width="30" height="20" rx="4" fill="#2ff253"/><text x="985" y="339" text-anchor="middle">흡연</text></g>
+  <rect x="20" y="706" width="10" height="10" rx="2" fill="#eef1ef"/><text class="m-leg" x="36" y="716">화장실</text>
+  <rect x="99" y="706" width="10" height="10" rx="2" fill="#ff6a33"/><text class="m-leg" x="115" y="716">주류 부스 · F&amp;B · 취식존</text>
+  <rect x="290" y="706" width="10" height="10" rx="2" fill="#ff6b81"/><text class="m-leg" x="306" y="716">의료부스 · 손목밴드 교환</text>
+  <rect x="484" y="706" width="10" height="10" rx="2" fill="#2ff253"/><text class="m-leg" x="500" y="716">물품보관소 · 인포메이션 · 부스 · 흡연 구역</text>
+  <rect x="792" y="706" width="10" height="10" rx="2" fill="#ff3ea5"/><text class="m-leg" x="808" y="716">콘텐츠존</text>
+  <rect x="884" y="706" width="10" height="10" rx="2" fill="#5aa2ff"/><text class="m-leg" x="900" y="716">포토 (아이콘으로 추정)</text>
+</svg>
