@@ -1,0 +1,68 @@
+import { useEffect, useMemo, useState } from 'react';
+import type { Listed } from '../../shared/summary';
+import { getMonth } from './api';
+import { addMonth, longDate, monthDays, shortDate, today, weekday } from './dates';
+import { groupEvents } from './events';
+import { closeSheet, go, openSheet, useLocation } from './router';
+import { loadLibrary } from './storage';
+import { Icon, IconButton, Sheet, TabBar, TimetableRow } from './ui';
+
+export function Calendar() {
+  const { sheet, data } = useLocation(), now = today();
+  const [day, setDay] = useState(now), [month, setMonth] = useState(now.slice(0, 7));
+  const [remote, setRemote] = useState<{ month: string; items: Listed[]; failed: boolean }>({ month: '', items: [], failed: false });
+  useEffect(() => {
+    let live = true;
+    getMonth(month).then(r => { if (live) setRemote({ month, items: r.items, failed: false }); }, () => { if (live) setRemote({ month, items: [], failed: true }); });
+    return () => { live = false; };
+  }, [month]);
+  const library = loadLibrary();
+  const events = useMemo(() => groupEvents([...(remote.month === month ? remote.items : []), ...library]), [remote, month, library]);
+  const on = (d: string) => events.filter(e => e.date === d);
+  const move = (n: number) => { const m = addMonth(month, n); setMonth(m); setDay(m === now.slice(0, 7) ? now : events.find(e => e.date.startsWith(m))?.date ?? m + '-01'); };
+  const open = sheet === 'event' ? events.find(e => e.key === data) : null;
+
+  return (
+    <>
+      <header className="titlebar"><h1>페스티벌 캘린더</h1>
+        <button type="button" className="btn clear" onClick={() => { setMonth(now.slice(0, 7)); setDay(now); }}>오늘</button>
+        <IconButton name="plus" label="시간표 추가" onClick={() => go({ page: 'add' }, { data: { date: day } })} />
+      </header>
+      <main className="page">
+        <div className="month"><IconButton name="back" label="이전 달" onClick={() => move(-1)} /><h2 aria-live="polite">{month.replace('-', '.')}</h2><IconButton name="next" label="다음 달" onClick={() => move(1)} /></div>
+        <div className="week" aria-hidden="true">{[...'일월화수목금토'].map(d => <span key={d}>{d}</span>)}</div>
+        <div className="days">
+          {monthDays(month).map(d => {
+            const ev = on(d), out = !d.startsWith(month);
+            return (
+              <button key={d} type="button" className={'day' + (out ? ' out' : '') + (d === now ? ' now' : '')} aria-pressed={d === day} aria-label={`${longDate(d)}요일, 공연 ${ev.length}개`}
+                onClick={() => { setDay(d); if (out) setMonth(d.slice(0, 7)); }}>
+                <b>{Number(d.slice(8))}</b>{ev[0] && <span>{ev[0].title}</span>}{ev.length > 1 && <small>+{ev.length - 1}</small>}
+              </button>
+            );
+          })}
+        </div>
+        <section>
+          <div className="sec"><h2>{Number(day.slice(5, 7))}월 {Number(day.slice(8))}일 {weekday(day)}요일</h2></div>
+          <ul className="list spaced">
+            {on(day).map(e => (
+              <li key={e.key}><button type="button" className="event-row" onClick={() => openSheet('event', e.key)}>
+                <span><strong>{e.title}</strong>{e.venue && <small>{e.venue}</small>}<small className="good">시간표 {e.tables.length}개</small></span><Icon name="next" />
+              </button></li>
+            ))}
+          </ul>
+          {on(day).length === 0 && <p className="state">{remote.month !== month ? '불러오는 중…' : '이날 등록된 공연이 없습니다.'}</p>}
+          {remote.failed && <p className="state">다른 사람이 공개한 공연을 불러오지 못했습니다. 내 시간표만 보입니다.</p>}
+        </section>
+      </main>
+      <TabBar page="calendar" />
+      {open && (
+        <Sheet title={open.title} sub={shortDate(open.date)}>
+          <h3>이미 만들어진 시간표</h3>
+          <ul className="list">{open.tables.map(t => <TimetableRow key={t.id} item={t} />)}</ul>
+          <button type="button" className="btn wide tall" onClick={() => closeSheet(() => go({ page: 'add' }, { data: { title: open.title, date: open.date, venue: open.venue } }))}>이 일정으로 새로 만들기</button>
+        </Sheet>
+      )}
+    </>
+  );
+}

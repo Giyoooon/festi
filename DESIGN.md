@@ -23,13 +23,16 @@ Figma: https://www.figma.com/design/uFEumu3GqJ0SBmHOOdW9Ad (페이지: 1 기초,
 | Figma | 코드 |
 |---|---|
 | Button | `.btn` `.primary` `.danger` `.clear` |
-| Stage Header, Slot, Mark, Grid Column | `Grid.tsx` `.head` `.slot` `.mark` `.col` |
-| Picks Header, Pick Card, Gap | `MyPicks.tsx` `.side-top` `.pick` `.gap` |
-| Notice, Input, Toast | `.notice` `.row input` `.toast` |
+| Stage Header Fit, Slot, Mark | `Grid.tsx` `.head` `.slot` `.mark` |
+| Pick Item, Gap Item | `MyPicks.tsx` `.pick` `.gap` |
+| Tab Bar, App Bar, Sheet Header, Dialog, Mini Timetable, Timetable Row, My Timetable Card | `ui.tsx` `TabBar` `AppBar` `Sheet` `Confirm` `Mini` `TimetableRow` `HeroCard` |
+| Calendar Day, Event Row | `Calendar.tsx` `.day` `.event-row` |
+| Field, Toggle Row, Review Row | `Editor.tsx` `.form label` `.switch` `.item-row` |
+| Toast, Toast Action | `toast.tsx` |
 
 Figma 의 ✓, ⚠ 는 글꼴에 없어서 아이콘(Icon/Check, Icon/Warning)으로 그렸다. 코드에서는 글자다.
 
-## 여러 페스티벌 앱 (Figma 에만 있음, 코드 미구현)
+## 여러 페스티벌 앱
 
 하단 메뉴는 캘린더, 메인, 마이 세 개다. Figma `3 화면` 의 아래 줄에 있다.
 
@@ -48,7 +51,7 @@ Figma 의 ✓, ⚠ 는 글꼴에 없어서 아이콘(Icon/Check, Icon/Warning)�
 
 - Slot 크기: S = 한눈에(1시간 36px), M = 크게(1시간 84px), L = PC(1시간 120px)
 - 새 변수 stage-tint/1~6, color/pick-tint: 스테이지 색 22%(겹침색 20%)를 `--panel` 에 섞은 색. CSS 는 `color-mix`
-- 이름이 `이전/` 으로 시작하는 컴포넌트와 화면은 지금 배포된 코드의 모습이다. 새 디자인을 코드로 옮기면 지운다
+- 이름이 `이전/` 으로 시작하는 컴포넌트와 화면은 예전 디자인이다. 코드에는 더 이상 없다
 
 - 썸네일(Mini Timetable)은 스테이지 색과 공연 시간으로 그린다. 포스터는 쓰지 않는다
 - 공통 컴포넌트: Tab Bar, Section Header, Icon/*

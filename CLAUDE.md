@@ -21,11 +21,16 @@
 
 ## 현재 상태 (2026-12-27)
 
-- **M1, M2 완료** (로컬에서 확인, 배포 전). 다음은 M3
+- **M1, M2 배포됨. M3(편집기)와 M6(공개 목록·신고), 캘린더·메인·마이는 구현하고 로컬에서 확인, 배포 전.** 남은 것: KOPIS 연결(인증키 필요), M4 사진 인식, M5 약도 업로드
 - 사용자 결정: 프런트엔드는 **React**(Vite + TypeScript), 공유 주소는 `?schedule=<id>`(GitHub Pages 라 `?schedule=<id>` 를 못 씀), 로그인 없이 수정 토큰, 저장소는 `Giyoooon/festi`
 - 구성은 `../marker` 를 따른다: 프런트 GitHub Pages, API 는 별도 Worker(`festi-api`) + D1 + Guard(요청 수 제한 Durable Object) + Turnstile. Pages Functions 는 쓰지 않는다
 - **배포는 `prod` 브랜치에서만**(사용자 결정). `prod` 에 push → `deploy.yml` 이 테스트·API·화면 순서로 배포하고, 성공하면 그 커밋을 `main` 에 머지한다. `main` push 로는 배포되지 않는다
-- 여러 페스티벌을 모으는 앱으로 넓힌다(사용자 결정): 하단 메뉴 캘린더·메인·마이, 다른 사람이 공개한 시간표 저장. UI 는 Figma 에 있고 코드는 아직
+- 여러 페스티벌을 모으는 앱으로 넓힌다(사용자 결정): 하단 메뉴 캘린더·메인·마이, 다른 사람이 공개한 시간표 저장
+- 카운트다운 판타지(`shared/samples/countdown-2026.json`, id `countdown-2026`)는 앱에 내장되어 있고 처음부터 내 시간표에 들어 있다(사용자 결정). 서버에는 없다
+- 화면 이동은 `frontend/src/router.ts`: 창(Sheet)도 방문 기록에 넣어 휴대폰 뒤로가기로 닫힌다. 작성 중이면 `setGuard` 로 물어본다
+- 내 시간표·고른 공연·좋아하는 가수는 localStorage 에만 있다(`storage.ts`). 저장한 시간표는 내용까지 두어 인터넷이 끊겨도 열린다
+- "많이 공유된" = 저장한 기기 수(`reactions` 테이블, 기기 번호의 해시). 신고 5건이면 목록에서 내려가고 작성자가 다시 공개할 수 없다
+- 캘린더는 지금 공개된 시간표와 내 시간표만 보여 준다
 - 캘린더 후보는 KOPIS 오픈API 축제 목록(`prffest`, 대중음악 `shcate=CCCD`). 출처 표시 필수, 한 번에 31일·100건
 - 디자인은 Figma 로 관리한다(사용자 결정). 화면이나 스타일을 바꾸기 전에 `DESIGN.md` 를 볼 것
 - `shared/timetable.ts`: 데이터 타입과 검증(`parseTimetable`). 화면과 서버가 같이 쓴다. M3 편집기와 M4 인식 결과도 이걸로 검증할 것
@@ -125,7 +130,7 @@ CREATE TABLE timetables (
 ### 4. 공유와 게시판
 
 - **기본은 링크 공유:** 저장하면 `?schedule=<id>` 주소가 생긴다. 주소를 아는 사람만 볼 수 있고, 검색엔진에는 `noindex`.
-- **게시판은 선택:** 작성자가 "게시판에 공개"를 켠 것만 `/board` 목록에 나온다. 목록은 제목, 행사일, 스테이지 수만 보여 준다. 행사일 기준 정렬, 지난 행사는 뒤로.
+- **공개 목록은 선택:** 작성자가 "다른 사람에게 공개"를 켠 것만 메인의 둘러보기와 캘린더에 나온다. 저장한 사람 수나 최근 순으로 정렬하고, 지난 행사는 뒤로.
 - **수정 권한:** 로그인 없이 **수정 토큰** 방식. 저장할 때 토큰을 한 번 발급해 `localStorage`에 넣고, 서버에는 해시만 둔다. 토큰이 있는 브라우저에서만 수정·삭제 버튼이 보인다. 토큰을 잃으면 수정할 수 없다는 점을 저장 직후 안내하고, 수정용 링크를 복사할 수 있게 한다.
 - **신고:** 각 타임테이블에 신고 버튼. `report_count`가 임계값을 넘으면 게시판에서 자동으로 내린다(`is_listed = 0`).
 
@@ -139,8 +144,9 @@ CREATE TABLE timetables (
 | PUT | `/api/timetables/:id` | 수정 | 수정 토큰 |
 | DELETE | `/api/timetables/:id` | 삭제 | 수정 토큰 |
 | POST | `/api/timetables/:id/map` | 약도 업로드 | 수정 토큰 |
-| POST | `/api/timetables/:id/report` | 신고 | IP당 1회 |
-| GET | `/api/board` | 공개 목록 (페이지네이션) | — |
+| POST | `/api/timetables/:id/report` | 신고 | Turnstile, 기기당 1회 |
+| POST·DELETE | `/api/timetables/:id/save` | 저장한 사람 수 | 기기당 1회 |
+| GET | `/api/board` | 공개 목록 (`sort`, `page`) 또는 그 달 목록 (`month`) | — |
 
 ## 화면 규칙 (모바일 우선)
 

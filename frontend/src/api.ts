@@ -1,6 +1,7 @@
 // 서버(festi-api) 호출. 저장은 사람 확인(Turnstile) 통과증이 필요하다
 import type { Timetable } from '../../shared/timetable';
-import { loadPass, savePass } from './storage';
+import type { Listed } from '../../shared/summary';
+import { deviceId, loadPass, savePass } from './storage';
 
 const API = (import.meta.env.VITE_API_BASE ?? '').replace(/\/+$/, '');
 const SITE_KEY: string = import.meta.env.VITE_TURNSTILE_SITE_KEY ?? '';
@@ -21,14 +22,23 @@ async function request<T>(method: string, path: string, body?: unknown, headers:
   return data as T;
 }
 
-export const getTimetable = (id: string) => request<{ data: Timetable }>('GET', '/api/timetables/' + encodeURIComponent(id));
-export const updateTimetable = (id: string, token: string, data: Timetable) => request<{ data: Timetable }>('PUT', '/api/timetables/' + id, data, { 'X-Edit-Token': token });
+export interface Saved { data: Timetable; listed: boolean; saves: number }
+export const getTimetable = (id: string) => request<Saved>('GET', '/api/timetables/' + encodeURIComponent(id));
+export const updateTimetable = (id: string, token: string, data: Timetable, listed: boolean) => request<Saved>('PUT', '/api/timetables/' + id, { ...data, listed }, { 'X-Edit-Token': token });
 export const deleteTimetable = (id: string, token: string) => request('DELETE', '/api/timetables/' + id, undefined, { 'X-Edit-Token': token });
 
-export async function createTimetable(data: Timetable): Promise<{ id: string; editToken: string }> {
+export const getBoard = (sort: 'popular' | 'recent', page: number) => request<{ items: Listed[]; more: boolean }>('GET', `/api/board?sort=${sort}&page=${page}`);
+export const getMonth = (month: string) => request<{ items: Listed[] }>('GET', '/api/board?month=' + month);
+/** 저장한 사람 수에 더하거나 뺀다. 세지 못해도 저장 자체는 되므로 실패를 삼킨다 */
+export const countSave = (id: string, on: boolean) => { request(on ? 'POST' : 'DELETE', `/api/timetables/${id}/save`, { device: deviceId() }).catch(() => {}); };
+
+export const createTimetable = (data: Timetable, listed: boolean) => asHuman<{ id: string; editToken: string }>('/api/timetables', { ...data, listed });
+export const reportTimetable = (id: string) => asHuman(`/api/timetables/${id}/report`, { device: deviceId() });
+
+async function asHuman<T>(path: string, body: unknown): Promise<T> {
   const send = async () => {
     const pass = await humanPass();
-    return request<{ id: string; editToken: string }>('POST', '/api/timetables', data, pass ? { 'X-Human-Pass': pass } : {});
+    return request<T>('POST', path, body, pass ? { 'X-Human-Pass': pass } : {});
   };
   try { return await send(); } catch (e) {
     // 통과증이 만료됐거나 무효면 새로 확인하고 한 번만 다시 보낸다

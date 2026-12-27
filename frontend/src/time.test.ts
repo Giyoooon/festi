@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mins, type Timetable } from '../../shared/timetable';
-import json from '../public/data/countdown-2026.json';
+import json from '../../shared/samples/countdown-2026.json';
 import { gaps, gridRange, schedule } from './time';
 
 const tt = (rows: [stageId: string, start: string, end: string | null][]) => ({
