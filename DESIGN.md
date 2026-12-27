@@ -28,3 +28,20 @@ Figma: https://www.figma.com/design/uFEumu3GqJ0SBmHOOdW9Ad (페이지: 1 기초,
 | Notice, Input, Toast | `.notice` `.row input` `.toast` |
 
 Figma 의 ✓, ⚠ 는 글꼴에 없어서 아이콘(Icon/Check, Icon/Warning)으로 그렸다. 코드에서는 글자다.
+
+## 여러 페스티벌 앱 (Figma 에만 있음, 코드 미구현)
+
+하단 메뉴는 캘린더, 메인, 마이 세 개다. Figma `3 화면` 의 아래 줄에 있다.
+
+| 화면 | 쓰는 컴포넌트 |
+|---|---|
+| 메인 (시간표 있음 / 없음) | My Timetable Card, Add Timetable, Chip, Timetable Row |
+| 캘린더, 공연 누름 | Calendar Day, Event Row, Timetable Row |
+| 마이 | Artist Chip, Timetable Row |
+| 시간표 추가 (직접 / 캘린더에서) | App Bar, Field, Photo Upload, Toggle Row |
+| 인식 결과 확인 | Chip, Review Row |
+| 시간표 보기 (저장 전) | 기존 시간표 화면 + App Bar |
+
+- 썸네일(Mini Timetable)은 스테이지 색과 공연 시간으로 그린다. 포스터는 쓰지 않는다
+- 공통 컴포넌트: Tab Bar, Section Header, Icon/*
+- 화면 속 봄밤 페스티벌 같은 이름과 저장 수는 예시다. 실제 행사가 아니다
