@@ -11,7 +11,7 @@ ALLOWED_ORIGINS = "https://giyoooon.github.io"
 LLM_MODEL = "claude-opus-5-6"
 LLM_PRICE = "4,20"
 # 한 달에 이 금액을 넘으면 서버가 사진 인식을 멈춘다. Claude Console 의 한도와 따로 동작한다
-LLM_MONTHLY_USD = "100"
+LLM_MONTHLY_USD = "20"
 
 # 비밀값 (npx wrangler secret put <이름>)
 #   TURNSTILE_SECRET   없으면 사람 확인이 꺼지고 사진 인식도 꺼짐
