@@ -196,6 +196,7 @@ html.locked .toast{bottom:auto;top:calc(12px + env(safe-area-inset-top))}
   /* 크게: 찾아갈 홀을 머리글에 같이 보여 준다 (스크롤해도 위에 고정). 긴 장소 이름은 세 줄까지 */
   .big .head small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:13px;font-weight:700;line-height:1.15;color:var(--text)}
   .big .head b{color:var(--muted)}
+  .big .mark{font-size:9px;letter-spacing:-.02em;line-height:1.1;padding:1px 0;z-index:1}   /* 두 줄이 되어도 10분 뒤 공연과 겹치지 않는 크기 */
   .tt.big .grid{height:calc(var(--hours)*84px)}
   .big .slot{padding:5px 3px 5px 5px;border-radius:var(--r-sm);display:flex;flex-direction:column;gap:2px}
   .big .slot b{font-size:12px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;flex:none}
