@@ -10,7 +10,8 @@ import { SAMPLE_ID } from './links';
 import { MapView } from './MapView';
 import { countText, MyPicks } from './MyPicks';
 import { closeSheet, go, linkTo, openSheet, useLocation } from './router';
-import { dropLibrary, inLibrary, loadArtists, loadCached, loadEditToken, loadPicks, loadZoom, putLibrary, sameName, saveEditToken, savePicks, saveZoom } from './storage';
+import { artistKey } from './artists';
+import { dropLibrary, inLibrary, loadArtists, loadCached, loadEditToken, loadPicks, loadZoom, putLibrary, saveEditToken, savePicks, saveZoom } from './storage';
 import { schedule, type Slot } from './time';
 import { copy, message, say } from './toast';
 import { AppBar, Confirm, Icon, IconButton, Link, removeFromLibrary, saveToLibrary, Sheet } from './ui';
@@ -55,7 +56,7 @@ function Viewer({ id, doc, token }: { id: string; doc: Doc; token: string | null
   const colors = useMemo(() => new Map(tt.stages.map((s, i) => [s.id, stageColor(tt, i)])), [tt]);
   const [busy, setBusy] = useState(false);
   const mine = new Set(loadPicks(id)), shown = linked ? new Set(linked) : mine, chosen = slots.filter(s => shown.has(s.id));
-  const liked = new Set(loadArtists().map(sameName)), saved = inLibrary(id), zoom = loadZoom();
+  const liked = new Set(loadArtists().map(artistKey)), saved = inLibrary(id), zoom = loadZoom();
   useEffect(() => { document.title = tt.title + ' 타임테이블'; }, [tt.title]);
 
   // 누르는 순간의 값을 읽는다 (연달아 눌러도 앞의 것이 사라지지 않게)

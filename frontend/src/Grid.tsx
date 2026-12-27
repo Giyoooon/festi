@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { mins, type Timetable } from '../../shared/timetable';
-import { sameName } from './storage';
+import { artistKey } from './artists';
 import { gridRange, minutesInto, NO_END_MIN, type Slot } from './time';
 import { Icon, vars } from './ui';
 
@@ -50,7 +50,7 @@ export function Grid({ tt, slots, colors, picks, liked, zoom, onToggle }: Props)
             {st.doorOpen && <div className="mark" style={{ top: at(st.doorOpen) }}>OPEN {st.doorOpen}</div>}
             {tt.marks.filter(m => m.stageId === st.id).map((m, i) => <div key={i} className="mark event" style={{ top: at(m.time) }}>{m.label}</div>)}
             {slots.filter(s => s.stageId === st.id).map(s => {
-              const len = (s.endMin ?? s.startMin + NO_END_MIN) - s.startMin, on = picks.has(s.id), like = liked.has(sameName(s.name));
+              const len = (s.endMin ?? s.startMin + NO_END_MIN) - s.startMin, on = picks.has(s.id), like = liked.has(artistKey(s.name));
               return (
                 <button key={s.id} type="button" className={'slot' + (len < 40 ? ' short' : '') + (len < 25 ? ' tiny' : '')} aria-pressed={on} aria-disabled={!onToggle} onClick={() => onToggle?.(s)}
                   aria-label={`${s.name}${like ? ' (좋아하는 가수)' : ''}, ${st.name}, ${s.start}부터 ${s.end ? s.end + '까지' : '종료 미표기'}`} style={{ top: pct(s.startMin - start), height: `calc(${pct(len)} - 2px)` }}>

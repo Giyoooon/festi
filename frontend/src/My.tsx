@@ -6,7 +6,8 @@ import { isPast, today } from './dates';
 import { upcoming } from './Home';
 import { knownNames } from './months';
 import { closeSheet, openSheet, useLocation } from './router';
-import { loadArtists, loadCached, loadLibrary, sameName, saveArtists } from './storage';
+import { artistKey, matches } from './artists';
+import { loadArtists, loadCached, loadLibrary, saveArtists } from './storage';
 import { say } from './toast';
 import { Confirm, Icon, Link, Sheet, TabBar, TimetableRow } from './ui';
 
@@ -59,10 +60,10 @@ function LoginNote({ busy }: { busy: boolean }) {
 
 /** 이름을 직접 쓰거나, 저장한 시간표에 나오는 가수 중에서 고른다 */
 function ArtistSheet() {
-  const [name, setName] = useState(''), artists = loadArtists(), liked = new Set(artists.map(sameName)), q = sameName(name);
-  const known = [...new Map([...knownNames(), ...loadLibrary().flatMap(x => loadCached(x.id)?.items ?? []).map(i => i.name)].map(n => [sameName(n), n])).entries()];
-  const found = known.filter(([k]) => k.includes(q)).slice(0, 30);
-  const toggle = (n: string) => saveArtists(liked.has(sameName(n)) ? artists.filter(a => sameName(a) !== sameName(n)) : [...artists, n]);
+  const [name, setName] = useState(''), artists = loadArtists(), liked = new Set(artists.map(artistKey)), q = artistKey(name);
+  const known = [...new Map([...knownNames(), ...loadLibrary().flatMap(x => loadCached(x.id)?.items ?? []).map(i => i.name)].map(n => [artistKey(n), n])).entries()];
+  const found = known.filter(([, n]) => matches(n, name)).slice(0, 30);
+  const toggle = (n: string) => saveArtists(liked.has(artistKey(n)) ? artists.filter(a => artistKey(a) !== artistKey(n)) : [...artists, n]);
   return (
     <Sheet title="좋아하는 가수 추가">
       <form className="row" onSubmit={e => { e.preventDefault(); const n = name.trim(); if (n && !liked.has(q)) toggle(n); setName(''); }}>
