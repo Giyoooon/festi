@@ -24,6 +24,7 @@
 - **M1, M2 완료** (로컬에서 확인, 배포 전). 다음은 M3
 - 사용자 결정: 프런트엔드는 **React**(Vite + TypeScript), 공유 주소는 `?schedule=<id>`(GitHub Pages 라 `?schedule=<id>` 를 못 씀), 로그인 없이 수정 토큰, 저장소는 `Giyoooon/festi`
 - 구성은 `../marker` 를 따른다: 프런트 GitHub Pages, API 는 별도 Worker(`festi-api`) + D1 + Guard(요청 수 제한 Durable Object) + Turnstile. Pages Functions 는 쓰지 않는다
+- **배포는 `prod` 브랜치에서만**(사용자 결정). `prod` 에 push → `deploy.yml` 이 테스트·API·화면 순서로 배포하고, 성공하면 그 커밋을 `main` 에 머지한다. `main` push 로는 배포되지 않는다
 - `shared/timetable.ts`: 데이터 타입과 검증(`parseTimetable`). 화면과 서버가 같이 쓴다. M3 편집기와 M4 인식 결과도 이걸로 검증할 것
 - 데이터 모델에 더한 필드: `marks`(격자 표시 `{stageId, time, label}`), `mapUrl`(사이트에 같이 배포된 약도). `mapImageKey` 는 클라이언트가 보내도 버린다(M5 에서 서버가 정함)
 - 겹침 계산은 프로토타입과 두 군데 다르다(`frontend/src/time.ts` `gaps`): 앞 공연 안에 통째로 들어가는 공연은 실제로 겹친 분만 세고, 바로 앞이 아닌 긴 공연과의 겹침도 찾는다
