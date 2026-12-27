@@ -12,9 +12,10 @@ const PARTS = {
 let step = '시작', V = {}, TS = {}, N = {}, byId = {};
 
 const pageNamed = s => figma.root.children.find(p => p.name.includes(s));
-const paint = (name, opacity) => {
-  const p = figma.variables.setBoundVariableForPaint({ type: 'SOLID', color: { r: 0, g: 0, b: 0 } }, 'color', V[name]);
-  return opacity === undefined ? p : Object.assign({}, p, { opacity });
+/** 변수에 연결한 색. 연결이 안 먹는 곳에서도 맞는 색이 나오게 실제 값도 넣는다 */
+const paint = name => {
+  const c = Object.values(V[name].valuesByMode)[0], color = c && 'r' in c ? { r: c.r, g: c.g, b: c.b } : { r: 0, g: 0, b: 0 };
+  return figma.variables.setBoundVariableForPaint({ type: 'SOLID', color }, 'color', V[name]);
 };
 const pad = (n, t, r, b, l) => {
   for (const [k, v] of [['paddingTop', t], ['paddingRight', r], ['paddingBottom', b], ['paddingLeft', l]]) {
@@ -68,7 +69,7 @@ function icon(parent, part, color, size = 24, filled = false) {
   const i = N[part].createInstance();
   parent.appendChild(i);
   if (size !== 24) i.rescale(size / 24);
-  for (const v of i.findAllWithCriteria({ types: ['VECTOR'] })) { v.strokes = [paint(color)]; if (filled) v.fills = [paint(color)]; }
+  if (color !== 'color/text' || filled) for (const v of i.findAllWithCriteria({ types: ['VECTOR'] })) { v.strokes = [paint(color)]; if (filled) v.fills = [paint(color)]; }
   return i;
 }
 function touch(parent, name, part, size = 40) {
@@ -109,7 +110,7 @@ function spacing() {
   for (const c of variants(N.Artist)) pad(c, 6, 16, 6, 12);
   for (const c of variants(N.Field)) { const b = c.findOne(n => n.name === 'Box'); if (b) pad(b, 6, 16, 6, 16); }
   const title = N.Sheet.findOne(n => n.type === 'TEXT' && n.name === 'Title');
-  if (title) { title.maxWidth = 250; title.textTruncation = 'ENDING'; title.maxLines = 1; }   // 창 제목은 한 줄
+  if (title) { title.maxWidth = 225; title.textTruncation = 'ENDING'; title.maxLines = 1; }   // 창 제목은 한 줄
 }
 
 /** 공연 줄에 "좋아하는 누구가 나와요" 한 줄을 더한다 (처음 한 번) */
@@ -138,7 +139,7 @@ async function calendarCell(page) {
     if (state === 'Popular') { c.strokes = [paint('color/action')]; c.strokeWeight = 1; }
     if (state === 'Outside') c.opacity = 0.35;
     const day = await text(c, 'Day', '16', 'Display/Day', 'color/text');
-    if (state === 'Today') { const u = figma.createRectangle(); u.name = '오늘 밑줄'; u.fills = [paint('color/action')]; c.appendChild(u); u.layoutPositioning = 'ABSOLUTE'; u.resize(16, 2); u.x = 18.5; u.y = 24; }
+    if (state === 'Today') { const u = figma.createRectangle(); u.name = '오늘 밑줄'; u.fills = [paint('color/action')]; c.appendChild(u); u.layoutPositioning = 'ABSOLUTE'; u.resize(16, 1.5); u.x = 18.5; u.y = 22.5; }
     const name = await text(c, 'Name', '히어로 락', has === 'Yes' ? 'Body/Day Name Bold' : 'Body/Day Name', has === 'Yes' ? 'color/text' : 'color/text-muted', { fill: true, center: true, lines: 2 });
     const more = await text(c, 'More', '+1', 'Body/Day Name', 'color/text-muted');
     more.layoutPositioning = 'ABSOLUTE'; more.x = 37; more.y = 9;
@@ -217,8 +218,8 @@ async function pastScreen(page) {
   }
   finish(f, c, null);
 }
-// 이름과 개수는 2026년 12월 KOPIS 목록을 앱에서 줄여 보여 주는 그대로
-const DAYS = { 1: ['부산원먼스', 1], 2: ['진주 국제 재즈'], 4: ['진주국제\u200b재즈'], 5: ['로드페스\u200b트7', 1], 6: ['민트페스타'], 11: ['부산원먼스', 3], 12: ['WeSA'], 13: ['행복은 페스타', 1], 18: ['히어로 락'], 19: ['NIGHT HIKE TOURS', 1], 20: ['히어로 락', 1], 25: ['팬텀싱어', 1], 26: ['인제 송년 트롯', 3], 27: ['썸띵 뉴'], 29: ['STREET FORCE'], 30: ['부산원먼스'], 31: ['COUNTDOWN FANTASY', 0, true] };
+// 이름과 개수는 2026년 12월 KOPIS 목록. Figma 는 한글을 아무 데서나 끊어서 줄을 직접 나눈다
+const DAYS = { 1: ['부산원먼스', 1], 2: ['진주 국제\n재즈'], 4: ['진주국제\n재즈'], 5: ['로드페스\n트7', 1], 6: ['민트페스타'], 11: ['부산원먼스', 3], 12: ['WeSA'], 13: ['행복은\n페스타', 1], 18: ['히어로 락'], 19: ['NIGHT\nHIKE TOURS', 1], 20: ['히어로 락', 1], 25: ['팬텀싱어', 1], 26: ['인제 송년\n트롯', 3], 27: ['썸띵 뉴'], 29: ['STREET\nFORCE'], 30: ['부산원먼스'], 31: ['COUNT\nDOWN', 0, true] };
 async function calendarScreen(page, name, selected, events) {
   const [f, c] = screen(page, name);
   await titleBar(c, '페스티벌 캘린더', true);
@@ -249,7 +250,7 @@ async function calendarScreen(page, name, selected, events) {
 }
 async function sheetScreen(page) {
   const f = await calendarScreen(page, '캘린더 / 공연 누름 (제목 한 줄)', 11, [['없음', { Title: 'YOUTH CANVAS FESTIVAL', Meta: '홀', Status: '아직 시간표 없음' }]]);
-  const d = figma.createRectangle(); d.name = '어둡게'; d.resize(W, f.height); d.fills = [paint('color/bg', 0.75)]; f.appendChild(d);
+  const d = figma.createRectangle(); d.name = '어둡게'; d.resize(W, f.height); d.fills = [paint('color/bg')]; d.opacity = 0.7; f.appendChild(d);
   const s = box(f, '공연 창', 'VERTICAL', { gap: 6, pad: [0, 16, 20, 16] }); column(s, W);
   s.fills = [paint('color/panel')]; round(s, 'xl', ['topLeftRadius', 'topRightRadius']);
   const e = (await figma.getLocalEffectStylesAsync()).find(x => x.name === 'Elevation/Bottom Bar'); if (e) await s.setEffectStyleIdAsync(e.id);
