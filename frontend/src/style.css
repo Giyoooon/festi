@@ -124,7 +124,8 @@ input::placeholder{color:var(--muted)}
 .day{display:flex;flex-direction:column;align-items:center;gap:3px;height:clamp(46px,calc((100dvh - 375px)/var(--weeks)),76px);padding:7px 3px 4px;border-radius:var(--r-lg);overflow:hidden}
 .day b{font-family:var(--display);font-size:12px;line-height:1.2}
 .num{position:relative;width:100%;font-size:12px;text-align:center;line-height:1.2}
-.num small{position:absolute;right:0;top:2px;font-size:10px;line-height:1.2}
+/* 날짜는 가운데에 두고 바로 옆에 붙인다 (left 를 안 주면 날짜 바로 뒤에 온다) */
+.num small{display:inline;position:absolute;top:2px;margin-left:2px;font-size:10px;line-height:1.2}
 .num .icon{position:absolute;left:0;top:2px;color:var(--pick)}
 /* 굵은 흰 글자는 시간표가 있는 공연, 회색은 아직 없는 공연 */
 /* 넘치는 줄은 "…" 없이 자른다. "…"을 붙이면 가운데로 맞춘 글자가 밀려 테두리에 닿는다 */

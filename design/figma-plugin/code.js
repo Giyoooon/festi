@@ -157,7 +157,7 @@ async function calendarCell(page) {
     if (state === 'Today') { const u = figma.createRectangle(); u.name = '오늘 밑줄'; u.fills = [paint('color/action')]; c.appendChild(u); u.layoutPositioning = 'ABSOLUTE'; u.resize(16, 1.5); u.x = 19; u.y = 21; }
     const name = await text(c, 'Name', '히어로 락', has === 'Yes' ? 'Body/Day Name Bold' : 'Body/Day Name', has === 'Yes' ? 'color/text' : 'color/text-muted', { fill: true, center: true, lines: 3 });
     const more = await text(c, 'More', '+1', 'Body/Source', 'color/text-muted');
-    more.layoutPositioning = 'ABSOLUTE'; more.x = 39; more.y = 7;
+    more.layoutPositioning = 'ABSOLUTE'; more.x = 36; more.y = 7;
     const heart = icon(c, 'Heart', 'color/pick', 11, true);
     heart.name = '하트'; heart.layoutPositioning = 'ABSOLUTE'; heart.x = 3; heart.y = 8;
     day.componentPropertyReferences = { characters: c.addComponentProperty('Day', 'TEXT', '16') };
