@@ -4,7 +4,7 @@ import type { Env } from './types';
 export class TooMany extends Error {}
 
 /** 분당 한도. 같은 와이파이를 쓰는 사람들은 한도를 같이 쓴다 */
-export const LIMITS = { create: 5, write: 30, human: 10 };
+export const LIMITS = { create: 5, write: 30, human: 10, react: 30, board: 120 };
 
 /** 요청한 쪽 IP. Cloudflare 가 붙여 주는 헤더라 클라이언트가 바꿀 수 없음 */
 export const clientIp = (req: Request) => req.headers.get('CF-Connecting-IP') ?? 'unknown';

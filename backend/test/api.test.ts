@@ -9,7 +9,7 @@ import type { Env } from '../src/types';
 import { fakeD1 } from './fake-d1';
 
 const ORIGIN = 'https://giyoooon.github.io';
-const sample = () => JSON.parse(readFileSync(fileURLToPath(new URL('../../frontend/public/data/countdown-2026.json', import.meta.url).href), 'utf8'));
+const sample = () => JSON.parse(readFileSync(fileURLToPath(new URL('../../shared/samples/countdown-2026.json', import.meta.url).href), 'utf8'));
 const env = (extra: Partial<Env> = {}): Env => ({ DB: fakeD1(), ALLOWED_ORIGINS: ORIGIN, ...extra });
 const call = async (e: Env, method: string, path: string, body?: unknown, headers: Record<string, string> = {}) => {
   const res = await worker.fetch(new Request('https://api.test' + path, { method, body: body === undefined ? undefined : JSON.stringify(body), headers: { Origin: ORIGIN, ...headers } }), e);
@@ -39,6 +39,53 @@ describe('저장·조회·수정·삭제', () => {
     expect((await call(e, 'PUT', path, next, { 'X-Edit-Token': editToken })).body.data.title).toBe('새 제목');
     expect((await call(e, 'DELETE', path, undefined, { 'X-Edit-Token': editToken })).status).toBe(200);
     expect((await call(e, 'GET', path)).status).toBe(404);
+  });
+});
+
+describe('공개 목록', () => {
+  const DEV = (n: number) => ({ device: 'device-number-' + String(n).padStart(4, '0') });
+  const add = async (e: Env, over: object) => (await call(e, 'POST', '/api/timetables', { ...sample(), date: '2099-05-15', listed: true, ...over })).body as { id: string; editToken: string };
+  const titles = async (e: Env, q: string) => (await call(e, 'GET', '/api/board?' + q)).body.items.map((x: any) => x.title);
+
+  it('공개한 것만 나오고, 저장한 사람 수·최근 순으로 정렬하고, 지난 행사는 뒤로 간다', async () => {
+    const e = env();
+    const a = await add(e, { title: 'A' }); await add(e, { title: 'B' }); await add(e, { title: '비공개', listed: false }); const old = await add(e, { title: '지난 것', date: '2020-01-01' });
+    await call(e, 'POST', `/api/timetables/${a.id}/save`, DEV(1));
+    for (const n of [1, 2]) await call(e, 'POST', `/api/timetables/${old.id}/save`, DEV(n));
+    expect(await titles(e, 'sort=popular')).toEqual(['A', 'B', '지난 것']);
+    expect(await titles(e, 'month=2099-05')).toEqual(['A', 'B']);
+    expect((await call(e, 'GET', '/api/board?month=2099-13')).status).toBe(400);
+    const row = (await call(e, 'GET', '/api/board')).body.items[0];
+    expect(row).toMatchObject({ saves: 1, stages: 4, items: 39 });
+    expect(row.thumb).toHaveLength(4);
+  });
+  it('같은 기기는 한 번만 세고, 빼면 줄어든다', async () => {
+    const e = env(), { id } = await add(e, {}), path = `/api/timetables/${id}/save`, saves = async () => (await call(e, 'GET', '/api/timetables/' + id)).body.saves;
+    await call(e, 'POST', path, DEV(1)); await call(e, 'POST', path, DEV(1)); await call(e, 'POST', path, DEV(2));
+    expect(await saves()).toBe(2);
+    await call(e, 'DELETE', path, DEV(1));
+    expect(await saves()).toBe(1);
+    expect((await call(e, 'POST', path, {})).status).toBe(400);
+    expect((await call(e, 'POST', '/api/timetables/none/save', DEV(1))).status).toBe(404);
+    const { results } = await e.DB.prepare('SELECT who FROM reactions').all();
+    expect(JSON.stringify(results)).not.toContain('device-number');
+  });
+  it('신고가 쌓이면 목록에서 내려가고, 작성자가 다시 공개할 수 없다', async () => {
+    const e = env(), { id, editToken } = await add(e, { title: 'X' });
+    for (let n = 1; n <= 4; n++) await call(e, 'POST', `/api/timetables/${id}/report`, DEV(n));
+    expect(await titles(e, '')).toEqual(['X']);
+    await call(e, 'POST', `/api/timetables/${id}/report`, DEV(5));
+    expect(await titles(e, '')).toEqual([]);
+    await call(e, 'PUT', '/api/timetables/' + id, { ...sample(), listed: true }, { 'X-Edit-Token': editToken });
+    expect(await titles(e, '')).toEqual([]);
+    expect((await call(e, 'GET', '/api/timetables/' + id)).status).toBe(200);
+  });
+  it('listed 를 안 보내면 공개 여부가 그대로고, 신고는 사람 확인이 필요하다', async () => {
+    const e = env(), { id, editToken } = await add(e, { title: 'Y' });
+    await call(e, 'PUT', '/api/timetables/' + id, { ...sample(), title: 'Y2' }, { 'X-Edit-Token': editToken });
+    expect(await titles(e, '')).toEqual(['Y2']);
+    expect((await call({ ...e, TURNSTILE_SECRET: 's' }, 'POST', `/api/timetables/${id}/report`, DEV(1))).status).toBe(401);
+    expect((await call(e, 'DELETE', '/api/timetables/' + id, undefined, { 'X-Edit-Token': editToken })).status).toBe(200);
   });
 });
 

@@ -5,7 +5,13 @@
 //   GET    /api/timetables/:id    조회 → { id, data, createdAt, updatedAt }
 //   PUT    /api/timetables/:id    수정                            X-Edit-Token
 //   DELETE /api/timetables/:id    삭제                            X-Edit-Token
+//   POST·DELETE /api/timetables/:id/save    저장한 사람 수에 더하기·빼기 { device }
+//   POST   /api/timetables/:id/report       신고 { device }        X-Human-Pass
+//   GET    /api/board?sort=popular|recent&page=0   공개 목록
+//   GET    /api/board?month=2026-12                그 달의 공개 목록 (캘린더)
+// 저장·수정 본문에 listed: true 를 넣으면 공개 목록에 나온다
 import { InvalidTimetable } from '../../shared/timetable';
+import * as board from './board';
 import { NeedHuman, requireHuman, verifyHuman } from './human';
 import { clientIp, limit, NO_INDEX, ROBOTS_TXT, TooMany } from './security';
 import * as timetables from './timetables';
@@ -53,6 +59,18 @@ async function handle(req: Request, env: Env): Promise<Response> {
     await limit(env, 'create', ip);
     return json(await timetables.create(env.DB, await readJson(req)), 201);
   }
+  if (path === '/api/board' && m === 'GET') {
+    await limit(env, 'board', ip);
+    return json(await board.list(env.DB, new URL(req.url).searchParams));
+  }
+  const r = path.match(/^\/api\/timetables\/([A-Za-z0-9_-]{1,64})\/(save|report)$/);
+  if (r && (m === 'POST' || (m === 'DELETE' && r[2] === 'save'))) {
+    const kind = r[2] as 'save' | 'report';
+    if (kind === 'report') await requireHuman(env, req.headers.get('X-Human-Pass'));   // 목록에서 내리는 기능이라 자동화를 막는다
+    await limit(env, 'react', ip);
+    await board.react(env.DB, r[1], kind, m === 'POST', await readJson(req));
+    return json({ ok: true });
+  }
   const id = path.match(/^\/api\/timetables\/([A-Za-z0-9_-]{1,64})$/)?.[1];
   if (id) {
     const token = req.headers.get('X-Edit-Token');
@@ -68,7 +86,7 @@ function errorResponse(e: unknown): Response {
   if (e instanceof NeedHuman) return json({ error: e.message, needHuman: true }, 401);
   if (e instanceof TooMany) return json({ error: e.message }, 429, { 'Retry-After': '60' });
   if (e instanceof TooLarge) return json({ error: e.message }, 413);
-  if (e instanceof BadRequest || e instanceof InvalidTimetable) return json({ error: e.message }, 400);
+  if (e instanceof BadRequest || e instanceof board.BadQuery || e instanceof InvalidTimetable) return json({ error: e.message }, 400);
   if (e instanceof timetables.NotFound) return json({ error: e.message }, 404);
   if (e instanceof timetables.Forbidden) return json({ error: e.message }, 403);
   console.error(e);
