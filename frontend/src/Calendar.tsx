@@ -3,6 +3,7 @@ import { FESTIVAL_SOURCE } from '../../shared/festival';
 import { likedIn, likedText } from './artists';
 import { addMonth, longDate, monthDays, shortDate, today, weekday } from './dates';
 import { breakable, groupEvents, isPopular, savesOf, shortTitle } from './events';
+import { dayColor, holiday } from './holidays';
 import { useMonth } from './months';
 import { closeSheet, go, openSheet, useLocation } from './router';
 import { loadArtists, loadCached, loadLibrary, useStorage } from './storage';
@@ -33,20 +34,20 @@ export function Calendar() {
       </header>
       <main className="page">
         <div className="month"><IconButton name="back" label="이전 달" onClick={() => move(-1)} /><h2 aria-live="polite">{month.replace('-', '.')}</h2><IconButton name="next" label="다음 달" onClick={() => move(1)} /></div>
-        <div className="week" aria-hidden="true">{[...'일월화수목금토'].map(d => <span key={d}>{d}</span>)}</div>
-        <div className="days">
+        <div className="week" aria-hidden="true">{[...'일월화수목금토'].map((d, i) => <span key={d} className={i === 0 ? 'red' : i === 6 ? 'blue' : undefined}>{d}</span>)}</div>
+        <div className={'days' + (monthDays(month).length > 35 ? ' six' : '')}>
           {monthDays(month).map(d => {
             const ev = on(d), hot = ev.some(isPopular), liked = ev.some(e => e.liked.length), out = !d.startsWith(month);
             return (
               <button key={d} type="button" className={'day' + (out ? ' out' : '') + (d === now ? ' now' : '') + (hot ? ' hot' : '')} aria-pressed={d === day}
-                aria-label={`${longDate(d)}요일, 공연 ${ev.length}개${liked ? ', 좋아하는 가수 있음' : ''}${hot ? ', 많이 저장한 공연 있음' : ''}`} onClick={() => { setDay(d); if (out) setMonth(d.slice(0, 7)); }}>
-                <span className="num">{liked && <Icon name="heart" size={11} fill />}<b>{Number(d.slice(8))}</b>{ev.length > 1 && <small>+{ev.length - 1}</small>}</span>
+                aria-label={`${longDate(d)}요일${holiday(d) ? ' ' + holiday(d) : ''}, 공연 ${ev.length}개${liked ? ', 좋아하는 가수 있음' : ''}${hot ? ', 많이 저장한 공연 있음' : ''}`} onClick={() => { setDay(d); if (out) setMonth(d.slice(0, 7)); }}>
+                <span className="num">{liked && <Icon name="heart" size={11} fill />}<b className={dayColor(d) ?? undefined}>{Number(d.slice(8))}</b>{ev.length > 1 && <small>+{ev.length - 1}</small>}</span>
                 {ev[0] && <span className={'name' + (ev[0].tables.length ? ' has' : '')}>{breakable(shortTitle(ev[0].title))}</span>}
               </button>
             );
           })}
         </div>
-        <div className="sec"><h2>{Number(day.slice(5, 7))}월 {Number(day.slice(8))}일 {weekday(day)}요일</h2>
+        <div className="sec"><h2>{Number(day.slice(5, 7))}월 {Number(day.slice(8))}일 {weekday(day)}요일{holiday(day) && <small className="red">{holiday(day)}</small>}</h2>
           <span className="keys">{inMonth.some(e => e.liked.length) && <span className="key-liked"><Icon name="heart" size={13} fill />좋아하는 가수</span>}{inMonth.some(isPopular) && <span className="key-hot"><i />많이 저장함</span>}</span></div>
         <section key={day} className="day-list" tabIndex={0} aria-label="이날의 공연">
           <ul className="list spaced">

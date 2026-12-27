@@ -41,5 +41,7 @@ export function shortTitle(title: string): string {
   return (bare.length >= 4 ? bare : main) || title;
 }
 
-/** 좁은 칸에서는 낱말 사이에서만 줄을 바꾸고, 다섯 자가 넘게 붙은 한글만 네 자 뒤에서 끊을 수 있게 한다 (보이지 않는 글자를 넣음) */
-export const breakable = (s: string) => s.replace(/[가-힣]{4}(?=[가-힣\d]{2,})/g, '$&\u200b');
+/** 좁은 칸에서 줄이 바뀔 자리(보이지 않는 글자)를 넣는다. 민트|페스타 처럼 흔한 말 앞에서 먼저 나누고, 그래도 길게 붙은 한글은 세네 자 뒤에서 */
+export const breakable = (s: string) => s
+  .replace(/([가-힣])(?=(페스타|페스티벌|페스트|원먼스|뮤직|재즈|콘서트|음악|축제|싱어))/g, '$1\u200b').replace(/(COUNT|STREET)(?=[A-Z])/gi, '$1\u200b')
+  .replace(/[가-힣]{5,}/g, w => (w.length === 5 ? w.slice(0, 3) + '\u200b' + w.slice(3) : w.replace(/.{4}(?=.{2})/g, '$&\u200b')));

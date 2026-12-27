@@ -11,7 +11,7 @@ const PARTS = {
 };
 // 카카오가 배포한 로그인 버튼 이미지 (frontend/src/assets/kakao-login.png 그대로). 색과 모양을 바꾸지 않는다
 const KAKAO = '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';
-let step = '시작', V = {}, TS = {}, N = {}, byId = {};
+let CO = null, step = '시작', V = {}, TS = {}, N = {}, byId = {};
 
 const pageNamed = s => figma.root.children.find(p => p.name.includes(s));
 /** 변수에 연결한 색. 연결이 안 먹는 곳에서도 맞는 색이 나오게 실제 값도 넣는다 */
@@ -95,6 +95,16 @@ function calm(root) {
   }
   return n;
 }
+/** 공휴일·일요일 빨강, 토요일 파랑 (style.css --red --blue) */
+function dayColors() {
+  for (const [name, hex, code, about] of [['color/holiday', [255, 144, 137], '--red', '일요일과 공휴일 날짜'], ['color/saturday', [143, 184, 255], '--blue', '토요일 날짜']]) {
+    if (!V[name]) {
+      const v = figma.variables.createVariable(name, CO, 'COLOR');
+      v.setValueForMode(CO.modes[0].modeId, { r: hex[0] / 255, g: hex[1] / 255, b: hex[2] / 255 });
+      v.scopes = ['TEXT_FILL']; v.setVariableCodeSyntax('WEB', `var(${code})`); v.description = about; V[name] = v; byId[v.id] = name;
+    }
+  }
+}
 function calmVariables() {
   for (const name of Object.keys(V)) {
     if (!(name === 'color/action' || name === 'color/pick' || name.startsWith('stage/'))) continue;
@@ -135,18 +145,18 @@ async function calendarCell(page) {
     const c = figma.createComponent();
     c.name = `State=${state}, Timetable=${has}`;
     page.appendChild(c); auto(c, 'VERTICAL');
-    c.itemSpacing = 2; c.counterAxisAlignItems = 'CENTER'; c.clipsContent = true;
-    pad(c, 7, 4, 5, 4); fixed(c, 53, 55); round(c, 'lg');
+    c.itemSpacing = 3; c.counterAxisAlignItems = 'CENTER'; c.clipsContent = true;
+    pad(c, 7, 3, 4, 3); fixed(c, 54, 76); round(c, 'lg');
     if (state === 'Selected') { c.fills = [paint('color/panel')]; c.strokes = [paint('color/pick')]; c.strokeWeight = 1.5; }
     if (state === 'Popular') { c.strokes = [paint('color/action')]; c.strokeWeight = 1; }
     if (state === 'Outside') c.opacity = 0.35;
-    const day = await text(c, 'Day', '16', 'Display/Day', 'color/text');
-    if (state === 'Today') { const u = figma.createRectangle(); u.name = '오늘 밑줄'; u.fills = [paint('color/action')]; c.appendChild(u); u.layoutPositioning = 'ABSOLUTE'; u.resize(16, 1.5); u.x = 18.5; u.y = 22.5; }
-    const name = await text(c, 'Name', '히어로 락', has === 'Yes' ? 'Body/Day Name Bold' : 'Body/Day Name', has === 'Yes' ? 'color/text' : 'color/text-muted', { fill: true, center: true, lines: 2 });
-    const more = await text(c, 'More', '+1', 'Body/Day Name', 'color/text-muted');
-    more.layoutPositioning = 'ABSOLUTE'; more.x = 37; more.y = 9;
+    const day = await text(c, 'Day', '16', 'Display/Day Number', 'color/text');
+    if (state === 'Today') { const u = figma.createRectangle(); u.name = '오늘 밑줄'; u.fills = [paint('color/action')]; c.appendChild(u); u.layoutPositioning = 'ABSOLUTE'; u.resize(16, 1.5); u.x = 19; u.y = 21; }
+    const name = await text(c, 'Name', '히어로 락', has === 'Yes' ? 'Body/Day Name Bold' : 'Body/Day Name', has === 'Yes' ? 'color/text' : 'color/text-muted', { fill: true, center: true, lines: 3 });
+    const more = await text(c, 'More', '+1', 'Body/Source', 'color/text-muted');
+    more.layoutPositioning = 'ABSOLUTE'; more.x = 39; more.y = 7;
     const heart = icon(c, 'Heart', 'color/pick', 11, true);
-    heart.name = '하트'; heart.layoutPositioning = 'ABSOLUTE'; heart.x = 4; heart.y = 10;
+    heart.name = '하트'; heart.layoutPositioning = 'ABSOLUTE'; heart.x = 3; heart.y = 8;
     day.componentPropertyReferences = { characters: c.addComponentProperty('Day', 'TEXT', '16') };
     name.componentPropertyReferences = { visible: c.addComponentProperty('Show Name', 'BOOLEAN', false), characters: c.addComponentProperty('Name', 'TEXT', '히어로 락') };
     more.componentPropertyReferences = { visible: c.addComponentProperty('Show More', 'BOOLEAN', false), characters: c.addComponentProperty('More', 'TEXT', '+1') };
@@ -156,9 +166,9 @@ async function calendarCell(page) {
   const right = Math.max(...page.children.filter(n => !list.includes(n)).map(n => n.x + n.width));
   const set = figma.combineAsVariants(list, page);
   set.name = 'Calendar Cell'; set.setPluginData(TAG, '1');
-  set.description = '달력 한 칸 (Calendar.tsx .day). 짧게 줄인 이름 두 줄까지, 나머지는 +n. 굵은 흰 글자는 시간표가 있는 공연, 회색은 없는 공연. 하트는 좋아하는 가수, 초록 테두리는 많이 저장한 공연';
-  list.forEach((c, i) => { c.x = 24 + (i % 2) * 77; c.y = 24 + Math.floor(i / 2) * 79; });
-  set.resizeWithoutConstraints(178, 24 + 5 * 79);
+  set.description = '달력 한 칸 (Calendar.tsx .day). 짧게 줄인 이름 세 줄까지, 나머지는 +n. 굵은 흰 글자는 시간표가 있는 공연, 회색은 없는 공연. 하트는 좋아하는 가수, 초록 테두리는 많이 저장한 공연';
+  list.forEach((c, i) => { c.x = 24 + (i % 2) * 77; c.y = 24 + Math.floor(i / 2) * 100; });
+  set.resizeWithoutConstraints(178, 24 + 5 * 100);
   set.fills = [paint('color/bg')]; set.x = right + 120; set.y = 100;
   return set;
 }
@@ -256,22 +266,24 @@ async function pastScreen(page) {
   finish(f, c, null);
 }
 // 이름과 개수는 2026년 12월 KOPIS 목록. Figma 는 한글을 아무 데서나 끊어서 줄을 직접 나눈다
-const DAYS = { 1: ['부산원먼스', 1], 2: ['진주 국제\n재즈'], 4: ['진주국제\n재즈'], 5: ['로드페스\n트7', 1], 6: ['민트페스타'], 11: ['부산원먼스', 3], 12: ['WeSA'], 13: ['행복은\n페스타', 1], 18: ['히어로 락'], 19: ['NIGHT\nHIKE TOURS', 1], 20: ['히어로 락', 1], 25: ['팬텀싱어', 1], 26: ['인제 송년\n트롯', 3], 27: ['썸띵 뉴'], 29: ['STREET\nFORCE'], 30: ['부산원먼스'], 31: ['COUNT\nDOWN', 0, true] };
+const DAYS = { 1: ['부산\n원먼스', 1], 2: ['진주 국제\n재즈'], 4: ['진주국제\n재즈'], 5: ['로드\n페스트7', 1], 6: ['민트\n페스타'], 11: ['부산\n원먼스', 3], 12: ['WeSA'], 13: ['행복은\n페스타', 1], 18: ['히어로 락'], 19: ['NIGHT\nHIKE\nTOURS', 1], 20: ['히어로 락', 1], 25: ['팬텀싱어', 1], 26: ['인제 송년\n트롯', 3], 27: ['썸띵 뉴'], 29: ['STREET\nFORCE'], 30: ['부산\n원먼스'], 31: ['COUNT\nDOWN\nFANTASY', 0, true] };
 async function calendarScreen(page, name, selected, events) {
   const [f, c] = screen(page, name);
   await titleBar(c, '페스티벌 캘린더', true);
   const m = box(c, '달 이동', 'HORIZONTAL', { main: 'SPACE_BETWEEN', cross: 'CENTER', pad: [0, 16, 4, 16], fill: true });
   touch(m, '이전 달', 'Back'); await text(m, '달', '2026.12', 'Display/Title Mobile', 'color/text'); touch(m, '다음 달', 'Next');
-  const w = box(c, '요일', 'HORIZONTAL', { pad: [0, 9, 4, 9], fill: true });
-  for (const d of '일월화수목금토') await text(w, d, d, 'Body/Tab', 'color/text-muted', { fill: true, center: true });
-  const g = box(c, '날짜', 'VERTICAL', { gap: 2, pad: [0, 9, 6, 9], fill: true });
+  const w = box(c, '요일', 'HORIZONTAL', { pad: [0, 4, 4, 4], fill: true });
+  for (const d of '일월화수목금토') await text(w, d, d, 'Body/Tab', d === '일' ? 'color/holiday' : d === '토' ? 'color/saturday' : 'color/text-muted', { fill: true, center: true });
+  const g = box(c, '날짜', 'VERTICAL', { gap: 2, pad: [0, 4, 4, 4], fill: true });
   const cells = [29, 30]; for (let d = 1; d <= 31; d++) cells.push(d); cells.push(1, 2);
   for (let r = 0; r < 5; r++) {
     const line = box(g, r + 1 + '주', 'HORIZONTAL', { fill: true });
     for (let k = 0; k < 7; k++) {
       const i = r * 7 + k, d = cells[i], out = i < 2 || i > 32, e = out ? undefined : DAYS[d];
       const state = out ? 'Outside' : d === selected ? 'Selected' : d === 27 ? 'Today' : 'Default';
-      put(line, 'Cell', `State=${state}, Timetable=${e && e[2] ? 'Yes' : 'No'}`, { Day: String(d), 'Show Name': !!e, Name: e ? e[0] : ' ', 'Show More': !!(e && e[1]), More: '+' + (e && e[1] || 0), Liked: !!(e && e[2]) }, true);
+      const cell = put(line, 'Cell', `State=${state}, Timetable=${e && e[2] ? 'Yes' : 'No'}`, { Day: String(d), 'Show Name': !!e, Name: e ? e[0] : ' ', 'Show More': !!(e && e[1]), More: '+' + (e && e[1] || 0), Liked: !!(e && e[2]) }, true);
+      const red = k === 0 || (!out && d === 25), day = cell.findOne(n => n.type === 'TEXT' && n.name === 'Day');   // 12월 25일은 성탄절
+      if (red || k === 6) day.fills = [paint(red ? 'color/holiday' : 'color/saturday')];
     }
   }
   const s = body(c, '고른 날짜의 공연', 8, 4);
@@ -281,7 +293,7 @@ async function calendarScreen(page, name, selected, events) {
   icon(l, 'Heart', 'color/pick', 13, true); await text(l, '글자', '좋아하는 가수', 'Body/Gap', 'color/text');
   for (const [has, props] of events) put(s, 'Event', 'Timetable=' + has, props, true);
   finish(f, c, '캘린더');
-  const src = await text(f, '출처', '공연 정보 출처: (재)예술경영지원센터 공연예술통합전산망(www.kopis.or.kr)', 'Body/Day Name', 'color/text-muted', { center: true });
+  const src = await text(f, '출처', '공연 정보 출처: (재)예술경영지원센터 공연예술통합전산망(www.kopis.or.kr)', 'Body/Source', 'color/text-muted', { center: true });
   src.textAutoResize = 'HEIGHT'; src.resize(W, src.height); src.x = 0; src.y = f.height - 64 - src.height - 6;
   return f;
 }
@@ -313,11 +325,15 @@ async function main() {
   step = '글자 스타일';
   for (const s of await figma.getLocalTextStylesAsync()) TS[s.name] = s;
   for (const [n, style] of [['Body/Day Name', 'Medium'], ['Body/Day Name Bold', 'Bold']]) if (!TS[n]) {
-    const s = figma.createTextStyle(); s.name = n; s.fontName = { family: K, style }; s.fontSize = 10; s.lineHeight = { unit: 'PERCENT', value: 115 }; s.letterSpacing = { unit: 'PERCENT', value: -4 }; TS[n] = s;
+    const s = figma.createTextStyle(); s.name = n; s.fontName = { family: K, style }; TS[n] = s;
+  }
+  for (const [n, size] of [['Body/Day Name', 12], ['Body/Day Name Bold', 12], ['Body/Source', 10.5], ['Display/Day Number', 12]]) {
+    if (!TS[n]) { TS[n] = figma.createTextStyle(); TS[n].name = n; TS[n].fontName = n.startsWith('Display') ? { family: C, style: 'Bold' } : { family: K, style: 'Regular' }; }
+    TS[n].fontSize = size; TS[n].lineHeight = { unit: 'PERCENT', value: 118 }; TS[n].letterSpacing = { unit: 'PERCENT', value: n.startsWith('Display') ? 0 : n === 'Body/Source' ? -3 : -5 };
   }
   step = '전에 만든 것 지우기';
   for (const p of [screens, parts]) for (const n of [...p.children]) if (n.getPluginData(TAG)) n.remove();
-  step = '글자색'; calmVariables(); let changed = calm(parts); changed += calm(screens);
+  step = '글자색'; CO = await figma.variables.getVariableCollectionByIdAsync(V['color/text'].variableCollectionId); dayColors(); calmVariables(); let changed = calm(parts); changed += calm(screens);
   step = '여백'; spacing(); await likedLine();
   step = '캘린더 칸'; N.Cell = await calendarCell(parts);
   step = '로고'; logos(parts, N.Cell.x, N.Cell.y + N.Cell.height + 60);

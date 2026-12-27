@@ -3,7 +3,7 @@
 :root{
   color-scheme:dark;
   --bg:#0b0d0c; --panel:#141716; --line:#39403d; --half:#222725; --text:#f4f7f5; --muted:#aab4ae;
-  --green:#2ff253; --pick:#ff3ea5; --on-color:#04100a; --danger:#ff8f9f;
+  --green:#2ff253; --pick:#ff3ea5; --on-color:#04100a; --danger:#ff8f9f; --red:#ff9089; --blue:#8fb8ff;
   --pick-tint:color-mix(in srgb,var(--pick) 20%,var(--panel));
   --r-xs:4px; --r-sm:6px; --r-md:8px; --r-lg:10px; --r-xl:14px;
   --display:"Chakra Petch","IBM Plex Sans KR",system-ui,sans-serif;
@@ -109,16 +109,25 @@ input::placeholder{color:var(--muted)}
 /* ── 캘린더 ── */
 .month{display:flex;align-items:center;justify-content:space-between}
 .month h2{font-family:var(--display);font-size:19px}
-.week,.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin:0 -9px}   /* 칸 안쪽 여백만큼 바깥으로 넓힌다 */
+.week,.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin:0 -12px}   /* 칸 안쪽 여백만큼 바깥으로 넓힌다 */
 .week span{text-align:center;font-size:12px;font-weight:500;color:var(--muted);padding:4px 0}
-.days{row-gap:2px;padding-bottom:6px}
-.day{display:flex;flex-direction:column;align-items:center;gap:2px;height:55px;padding:7px 4px 5px;border-radius:var(--r-lg);overflow:hidden}
-.day b{font-family:var(--display);font-size:14px;line-height:1.2}
+.week .red,.days .red,.sec .red{color:var(--red)}
+.week .blue,.days .blue{color:var(--blue)}
+.sec h2 small{display:inline;margin-left:8px;font-weight:500}
+/* 이름이 주인공이라 칸을 되도록 높게 잡는다. 화면이 낮으면 아래 목록 자리(100px쯤)를 남기고 줄인다. 이름 줄 수도 칸 높이에 맞춘다 */
+.days{--weeks:5;--lines:3;row-gap:2px;padding-bottom:4px}
+.days.six{--weeks:6}
+@media (max-height:719px){.days{--lines:2}}
+@media (max-height:649px){.days{--lines:1}}
+@media (max-height:788px){.days.six{--lines:2}}
+@media (max-height:704px){.days.six{--lines:1}}
+.day{display:flex;flex-direction:column;align-items:center;gap:3px;height:clamp(46px,calc((100dvh - 375px)/var(--weeks)),76px);padding:7px 3px 4px;border-radius:var(--r-lg);overflow:hidden}
+.day b{font-family:var(--display);font-size:12px;line-height:1.2}
 .num{position:relative;width:100%;text-align:center;line-height:1.2}
 .num small{position:absolute;right:0;top:2px;font-size:10px;line-height:1.2}
-.num .icon{position:absolute;left:0;top:3px;color:var(--pick)}
-/* 이름은 두 줄까지. 초록은 시간표가 있는 공연, 회색은 아직 없는 공연 */
-.name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;width:100%;font-size:10px;font-weight:500;line-height:1.15;letter-spacing:-.04em;text-align:center;overflow-wrap:normal;color:var(--muted)}
+.num .icon{position:absolute;left:0;top:2px;color:var(--pick)}
+/* 굵은 흰 글자는 시간표가 있는 공연, 회색은 아직 없는 공연 */
+.name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lines);overflow:hidden;width:100%;font-size:12px;font-weight:500;line-height:1.18;letter-spacing:-.05em;text-align:center;overflow-wrap:anywhere;color:var(--muted)}
 .name.has{color:var(--text);font-weight:700}
 .day.hot{box-shadow:inset 0 0 0 1px var(--green)}
 .keys{display:flex;gap:10px;font-size:13px}
