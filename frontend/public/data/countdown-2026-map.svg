@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1010 730" width="1010" height="730">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1010 750" width="1010" height="750">
 <style>
 text{font-family:'IBM Plex Sans KR',system-ui,-apple-system,'Malgun Gothic',sans-serif;fill:#f4f7f5}
 .m-hall{fill:#1b201e;stroke:#aab4ae;stroke-width:1.5}
@@ -77,6 +77,6 @@ text{font-family:'IBM Plex Sans KR',system-ui,-apple-system,'Malgun Gothic',sans
   <rect x="99" y="706" width="10" height="10" rx="2" fill="#ff6a33"/><text class="m-leg" x="115" y="716">주류 부스 · F&amp;B · 취식존</text>
   <rect x="290" y="706" width="10" height="10" rx="2" fill="#ff6b81"/><text class="m-leg" x="306" y="716">의료부스 · 손목밴드 교환</text>
   <rect x="484" y="706" width="10" height="10" rx="2" fill="#2ff253"/><text class="m-leg" x="500" y="716">물품보관소 · 인포메이션 · 부스 · 흡연 구역</text>
-  <rect x="792" y="706" width="10" height="10" rx="2" fill="#ff3ea5"/><text class="m-leg" x="808" y="716">콘텐츠존</text>
-  <rect x="884" y="706" width="10" height="10" rx="2" fill="#5aa2ff"/><text class="m-leg" x="900" y="716">포토 (아이콘으로 추정)</text>
+  <rect x="20" y="728" width="10" height="10" rx="2" fill="#ff3ea5"/><text class="m-leg" x="36" y="738">콘텐츠존</text>
+  <rect x="120" y="728" width="10" height="10" rx="2" fill="#5aa2ff"/><text class="m-leg" x="136" y="738">포토 (아이콘으로 추정)</text>
 </svg>
