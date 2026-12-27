@@ -12,6 +12,7 @@ Figma: https://www.figma.com/design/uFEumu3GqJ0SBmHOOdW9Ad (페이지: 1 기초,
 |---|---|---|
 | color/bg, panel, line, line-half | `--bg` `--panel` `--line` `--half` | 배경, 테두리, 격자 선 |
 | color/text, text-muted | `--text` `--muted` | 글자 |
+| color/text-soft | `--soft` | "좋아하는 …가 나와요" 문구(밝은 회색) |
 | color/on-color | `--on-color` | 색 블록 위 글자 |
 | color/action | `--green` | 주 버튼, 켜진 아이콘, 테두리. 글자에는 쓰지 않음 |
 | color/pick | `--pick` | 선택 테두리, 하트, 겹침·자정 선. 글자에는 쓰지 않음 |
@@ -63,7 +64,7 @@ Figma 의 ✓, ⚠ 는 글꼴에 없어서 아이콘(Icon/Check, Icon/Warning)�
 - 화면 속 봄밤 페스티벌 같은 이름과 저장 수는 예시다. 실제 행사가 아니다
 - 마이의 로그인 안내(Login Note): 로그인 전에만 "좋아하는 가수" 위에 둔다. 단추는 카카오가 배포한 이미지(`assets/kakao-login.png`)를 그대로 쓰고 색·모양을 바꾸지 않는다. Figma: Login Note, `390 / 마이 (로그인 전)`
 - 로고: `design/logo/`. 시간표 칸을 쌓은 F, 색은 스테이지 초록·하늘과 선택 분홍, 바탕 #0b0d0c. 탭 아이콘(`frontend/public/favicon.svg`)과 홈 화면 아이콘도 같은 그림. Figma: Logo/Icon, Logo/Wordmark
-- 글자색: 형광색(초록·분홍·스테이지 색)은 글자에 쓰지 않는다. 글자는 `--text`, `--muted`, 경고는 `--danger` 만(사용자 결정, 2026-12-27: 눈이 아픔). 아래에서 올라오는 창의 제목은 한 줄, 넘치면 …. Figma 도 같음
+- 글자색: 형광색(초록·분홍·스테이지 색)은 글자에 쓰지 않는다. 글자는 `--text`, `--soft`, `--muted`, 경고는 `--danger` 만(사용자 결정, 2026-12-27: 눈이 아픔). 아래에서 올라오는 창의 제목은 한 줄, 넘치면 …. Figma 도 같음
 - 지난 공연: 마이에는 최근 3개만, 4개부터 "자세히 보기"로 별도 화면(`Past.tsx`, App Bar + 해마다 Section Header + Timetable Row). Figma: `390 / 지난 공연`, `390 / 마이 (지난 공연 3개)`
 - 테두리가 있는 것은 안쪽을 넉넉히 비운다(사용자 의견: 너무 좁음). 카드 18px, 단추·입력칸 옆 16px
 - 캘린더: 날짜보다 공연 이름이 중요하다(사용자 결정). 날짜 칸(높이 최대 76px, 화면이 낮으면 줄어듦)에는 날짜와 같은 12px 로 짧게 줄인 이름(`events.ts` `shortTitle`)을 세 줄까지 넣고, 나머지는 날짜 옆에 +n. 굵은 흰 글자는 시간표가 있는 공연, 회색은 아직 없는 공연. 좋아하는 가수가 나오는 날은 하트, 저장이 많은 공연(`POPULAR_SAVES`)이 있는 날은 초록 테두리. 달력은 고정하고 아래 목록만 넘기며(스크롤 막대·구분선 없음) 출처는 메뉴 바로 위에 고정(사용자 결정). Figma: Calendar Cell, `390 / 캘린더`. 일요일·공휴일은 `--red`, 토요일은 `--blue`(형광이 아닌 옅은 색), 공휴일은 `holidays.ts`

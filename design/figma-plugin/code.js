@@ -95,9 +95,9 @@ function calm(root) {
   }
   return n;
 }
-/** 공휴일·일요일 빨강, 토요일 파랑 (style.css --red --blue) */
+/** 나중에 더한 글자색: 공휴일·일요일 빨강, 토요일 파랑, 밝은 회색 (style.css --red --blue --soft) */
 function dayColors() {
-  for (const [name, hex, code, about] of [['color/holiday', [255, 144, 137], '--red', '일요일과 공휴일 날짜'], ['color/saturday', [143, 184, 255], '--blue', '토요일 날짜']]) {
+  for (const [name, hex, code, about] of [['color/holiday', [255, 144, 137], '--red', '일요일과 공휴일 날짜'], ['color/saturday', [143, 184, 255], '--blue', '토요일 날짜'], ['color/text-soft', [205, 212, 208], '--soft', '"좋아하는 …가 나와요" 문구']]) {
     if (!V[name]) {
       const v = figma.variables.createVariable(name, CO, 'COLOR');
       v.setValueForMode(CO.modes[0].modeId, { r: hex[0] / 255, g: hex[1] / 255, b: hex[2] / 255 });
@@ -127,13 +127,16 @@ function spacing() {
 
 /** 공연 줄에 "좋아하는 누구가 나와요" 한 줄을 더한다 (처음 한 번) */
 async function likedLine() {
-  if (Object.keys(N.Event.componentPropertyDefinitions).some(k => k.startsWith('Show Liked'))) return;
+  if (Object.keys(N.Event.componentPropertyDefinitions).some(k => k.startsWith('Show Liked'))) {   // 이미 있으면 색만 맞춘다
+    for (const t of N.Event.findAllWithCriteria({ types: ['TEXT'] })) if (t.name === 'Liked') t.fills = [paint('color/text-soft')];
+    return;
+  }
   const show = N.Event.addComponentProperty('Show Liked', 'BOOLEAN', false), words = N.Event.addComponentProperty('Liked', 'TEXT', '좋아하는 혁오가 나와요');
   for (const c of variants(N.Event)) {
     const info = c.findOne(n => n.name === 'Info'), b = box(info, 'Liked', 'HORIZONTAL', { gap: 5, cross: 'CENTER' });
     info.insertChild(1, b);
     icon(b, 'Heart', 'color/pick', 13, true);
-    const t = await text(b, 'Liked', '좋아하는 혁오가 나와요', 'Body/Gap Bold', 'color/text');
+    const t = await text(b, 'Liked', '좋아하는 혁오가 나와요', 'Body/Gap Bold', 'color/text-soft');
     b.componentPropertyReferences = { visible: show }; t.componentPropertyReferences = { characters: words };
   }
 }
