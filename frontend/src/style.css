@@ -193,10 +193,13 @@ html.locked .toast{bottom:auto;top:calc(12px + env(safe-area-inset-top))}
   .fit .slot b{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
   .fit .slot>i{display:none}
   .fit .slot>.icon{position:static;width:10px;height:10px}
+  /* 크게: 찾아갈 홀을 머리글에 같이 보여 준다 (스크롤해도 위에 고정). 긴 장소 이름은 세 줄까지 */
+  .big .head small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:13px;font-weight:700;line-height:1.15;color:var(--text)}
+  .big .head b{color:var(--muted)}
   .tt.big .grid{height:calc(var(--hours)*84px)}
   .big .slot{padding:5px 3px 5px 5px;border-radius:var(--r-sm);display:flex;flex-direction:column;gap:2px}
   .big .slot b{font-size:12px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;flex:none}
-  .big .slot>i{font-size:11px}
+  .big .slot>i{font-size:11px;white-space:normal}   /* 스테이지가 많아 좁으면 끝 시간을 다음 줄로 */
   .big .slot.short b{-webkit-line-clamp:1}
   .big .slot.tiny{padding-block:1px}
   .big .slot.tiny>i{display:none}
