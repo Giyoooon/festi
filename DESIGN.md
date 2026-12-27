@@ -2,7 +2,7 @@
 
 Figma: https://www.figma.com/design/uFEumu3GqJ0SBmHOOdW9Ad (페이지: 1 기초, 2 컴포넌트, 3 화면)
 
-코드에서 바뀐 디자인은 `design/figma-plugin/` 플러그인으로 옮긴다(MCP 는 무료 요금제에서 한 달 20번뿐). Figma 데스크톱 앱 → Plugins → Development → Import plugin from manifest. 실행 전 버전 기록을 남기고, 다시 실행하면 플러그인이 만든 `390 / ` 화면과 Calendar Cell 만 새로 그린다.
+코드에서 바뀐 디자인은 `design/figma-plugin/` 플러그인으로 옮긴다(MCP 는 무료 요금제에서 한 달 20번뿐). Figma 데스크톱 앱 → Plugins → Development → Import plugin from manifest. 실행 전 버전 기록을 남기고, 다시 실행하면 플러그인이 만든 `390 / ` 화면과 Calendar Cell, Logo, Login Note 만 새로 그린다.
 
 자동 동기화는 없다. Figma 에서 고치면 이 표를 보고 코드에 옮기고, 코드에서 고치면 Figma 도 고친다. 이름은 양쪽에서 같이 바꾼다.
 
@@ -60,8 +60,8 @@ Figma 의 ✓, ⚠ 는 글꼴에 없어서 아이콘(Icon/Check, Icon/Warning)�
 - 썸네일(Mini Timetable)은 스테이지 색과 공연 시간으로 그린다. 포스터는 쓰지 않는다
 - 공통 컴포넌트: Tab Bar, Section Header, Icon/*
 - 화면 속 봄밤 페스티벌 같은 이름과 저장 수는 예시다. 실제 행사가 아니다
-- 마이의 로그인 안내(Login Note): 로그인 전에만 "좋아하는 가수" 위에 둔다. 단추는 카카오가 배포한 이미지(`assets/kakao-login.png`)를 그대로 쓰고 색·모양을 바꾸지 않는다. Figma 에는 아직 없음
-- 로고: `design/logo/`. 시간표 칸을 쌓은 F, 색은 스테이지 초록·하늘과 선택 분홍, 바탕 #0b0d0c. 탭 아이콘(`frontend/public/favicon.svg`)과 홈 화면 아이콘도 같은 그림. Figma 에는 아직 없음
+- 마이의 로그인 안내(Login Note): 로그인 전에만 "좋아하는 가수" 위에 둔다. 단추는 카카오가 배포한 이미지(`assets/kakao-login.png`)를 그대로 쓰고 색·모양을 바꾸지 않는다. Figma: Login Note, `390 / 마이 (로그인 전)`
+- 로고: `design/logo/`. 시간표 칸을 쌓은 F, 색은 스테이지 초록·하늘과 선택 분홍, 바탕 #0b0d0c. 탭 아이콘(`frontend/public/favicon.svg`)과 홈 화면 아이콘도 같은 그림. Figma: Logo/Icon, Logo/Wordmark
 - 글자색: 형광색(초록·분홍·스테이지 색)은 글자에 쓰지 않는다. 글자는 `--text`, `--muted`, 경고는 `--danger` 만(사용자 결정, 2026-12-27: 눈이 아픔). 아래에서 올라오는 창의 제목은 한 줄, 넘치면 …. Figma 도 같음
 - 지난 공연: 마이에는 최근 3개만, 4개부터 "자세히 보기"로 별도 화면(`Past.tsx`, App Bar + 해마다 Section Header + Timetable Row). Figma: `390 / 지난 공연`, `390 / 마이 (지난 공연 3개)`
 - 테두리가 있는 것은 안쪽을 넉넉히 비운다(사용자 의견: 너무 좁음). 카드 18px, 단추·입력칸 옆 16px
