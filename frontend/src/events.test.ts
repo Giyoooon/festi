@@ -7,3 +7,9 @@ it('같은 날 같은 이름은 한 공연으로 묶고, 중복과 날짜 없는
   const e = groupEvents([t('a', 'Spring Fest', '2027-05-15'), t('b', 'spring  fest', '2027-05-15', '한강'), t('a', 'Spring Fest', '2027-05-15'), t('c', 'Spring Fest', '2027-05-16'), t('d', 'X', null)]);
   expect(e.map(x => [x.date, x.venue, x.tables.map(y => y.id)])).toEqual([['2027-05-15', '한강', ['a', 'b']], ['2027-05-16', null, ['c']]]);
 });
+
+it('KOPIS 축제는 하는 날마다 넣고, 연도만 다른 같은 이름은 시간표와 묶는다', () => {
+  const f = (title: string, from: string, to: string) => ({ id: title, title, from, to, venue: '홀' });
+  const e = groupEvents([t('a', 'COUNTDOWN FANTASY 2026–2027', '2026-12-31')], [f('Countdown Fantasy', '2026-12-31', '2027-01-01'), f('긴 행사', '2026-12-01', '2027-02-28'), f('2026', '2026-12-05', '2026-12-05')]);
+  expect(e.map(x => [x.date, x.title, x.tables.length, x.venue])).toEqual([['2026-12-31', 'COUNTDOWN FANTASY 2026–2027', 1, '홀'], ['2027-01-01', 'Countdown Fantasy', 0, '홀'], ['2026-12-01', '긴 행사', 0, '홀'], ['2026-12-05', '2026', 0, '홀']]);
+});

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { STAGE_COLORS, stageColor } from '../../shared/summary';
 import { mins, parseTimetable, type Item, type Stage, type Timetable } from '../../shared/timetable';
-import { createTimetable, updateTimetable } from './api';
-import { dropStage, emptyDraft, itemProblem, newItemId, newStage, putItem } from './draft';
+import { canParse, createTimetable, parsePhotos, updateTimetable } from './api';
+import { dropStage, emptyDraft, itemProblem, newItemId, newStage, putItem } from '../../shared/draft';
+import { MAX_PHOTOS, shrink } from './photo';
 import { back, closeSheet, go, openSheet, setGuard, useLocation } from './router';
 import { putLibrary, saveEditToken } from './storage';
 import type { Doc } from './TimetablePage';
@@ -21,6 +22,11 @@ export function Editor({ start, saved, onSaved }: Props) {
   const [stageId, setStageId] = useState(tt.stages[0].id);
   const items = view === 'items' || ['items', 'item', 'stage'].includes(sheet ?? '');
   const stage = tt.stages.find(s => s.id === stageId) ?? tt.stages[0];
+  const [photo, setPhoto] = useState(false), [reading, setReading] = useState(false);   // photo: 서버가 사진 인식을 켜 두었는지
+  const [shots, setShots] = useState<string[]>([]), [doubt, setDoubt] = useState<ReadonlySet<string>>(new Set()), [notes, setNotes] = useState<string[]>([]);
+  const alive = useRef(true);
+  useEffect(() => { alive.current = true; if (!saved) void canParse().then(ok => { if (alive.current) setPhoto(ok); }); return () => { alive.current = false; }; }, []);
+  useEffect(() => () => shots.forEach(URL.revokeObjectURL), [shots]);
   const change = (next: Timetable) => { setTt(next); setDirty(true); };
 
   // 작성 중에 나가려 하면 물어본다 (뒤로 버튼, 휴대폰 뒤로가기, 탭 닫기)
@@ -32,6 +38,21 @@ export function Editor({ start, saved, onSaved }: Props) {
     return () => { setGuard(null); removeEventListener('beforeunload', f); };
   }, [dirty]);
   const release = () => { setGuard(null); setDirty(false); };
+
+  /** 사진을 읽어 공연을 채운다. 이미 적은 제목·날짜·장소는 그대로 두고, 원본은 이 화면에서 비교할 때만 쓴다 */
+  const readPhotos = async (files: File[]) => {
+    if (!files.length) return;
+    if (files.length > MAX_PHOTOS) { say(`사진은 ${MAX_PHOTOS}장까지 고를 수 있습니다`); return; }
+    setReading(true); setDirty(true);
+    try {
+      const r = await parsePhotos(await Promise.all(files.map(shrink)));
+      if (!alive.current) return;
+      setTt(t => ({ ...r.data, title: t.title.trim() || r.data.title, date: t.date ?? r.data.date, venue: t.venue ?? r.data.venue }));
+      setStageId(r.data.stages[0].id); setDoubt(new Set(r.uncertain)); setNotes(r.problems); setShots(files.map(f => URL.createObjectURL(f)));
+      openSheet('items'); scrollTo(0, 0);
+    } catch (e) { if (alive.current) say(message(e)); }
+    if (alive.current) setReading(false);
+  };
 
   const save = async () => {
     setBusy(true);
@@ -60,32 +81,46 @@ export function Editor({ start, saved, onSaved }: Props) {
           <label>제목<input value={tt.title} maxLength={100} required placeholder="예: 봄밤 페스티벌" onChange={e => change({ ...tt, title: e.target.value })} /></label>
           <label>날짜<input type="date" value={tt.date ?? ''} onChange={e => change({ ...tt, date: e.target.value || null })} /></label>
           <label>장소 (선택)<input value={tt.venue ?? ''} maxLength={100} placeholder="예: 난지한강공원" onChange={e => change({ ...tt, venue: e.target.value || null })} /></label>
-          {!saved && <div className="photo-soon"><Icon name="camera" size={32} /><strong>사진으로 만들기는 준비 중입니다</strong><small>지금은 공연을 직접 입력해 주세요.</small></div>}
+          {!saved && (photo
+            ? <label className={'photo-soon on' + (reading ? ' busy' : '')}><Icon name="camera" size={32} /><strong role="status">{reading ? '사진을 읽는 중…' : '시간표 사진으로 만들기'}</strong>
+              <small>{reading ? '시간이 조금 걸립니다. 이 화면을 열어 두세요.' : `사진 ${MAX_PHOTOS}장까지. AI(Claude)로 보내 읽고, 이 서비스에는 저장하지 않습니다.`}</small>
+              <input type="file" accept="image/*" multiple disabled={reading} onChange={e => { void readPhotos([...e.target.files ?? []]); e.target.value = ''; }} /></label>
+            : <div className="photo-soon"><Icon name="camera" size={32} /><strong>지금은 사진으로 만들 수 없습니다</strong><small>공연을 직접 입력해 주세요.</small></div>)}
           <label className="switch"><span>다른 사람에게 공개<small>메인과 캘린더에서 다른 사람이 저장할 수 있습니다.</small></span>
             <input type="checkbox" role="switch" checked={listed} onChange={e => { setListed(e.target.checked); setDirty(true); }} /></label>
-          <div className="footer"><button className="btn primary wide tall" disabled={busy || !tt.title.trim()}>{busy ? '저장 중…' : saved ? '저장' : '다음: 공연 입력'}</button></div>
+          <div className="footer"><button className="btn primary wide tall" disabled={busy || reading || !tt.title.trim()}>{busy ? '저장 중…' : saved ? '저장' : '다음: 공연 입력'}</button></div>
         </form>
       ) : (
-        <main className="page">
+        <main className={'page' + (shots.length ? ' review' : '')}>
+          {shots.length > 0 && <Shots shots={shots} />}
+          <div>
+          {shots.length > 0 && <div className="review-note"><strong>사진과 맞는지 확인해 주세요{tt.items.some(i => doubt.has(i.id)) && ` · 확인 필요 ${tt.items.filter(i => doubt.has(i.id)).length}개`}</strong>{!tt.title.trim() && <p>제목을 읽지 못했습니다. 뒤로 가서 제목을 적어 주세요.</p>}{notes.map((n, i) => <p key={i}>{n}</p>)}</div>}
           <p className="hint">스테이지를 고르고 공연을 추가하세요. {tt.dayStartHour}시 전은 다음 날로 봅니다.</p>
           <div className="row chips">
-            {tt.stages.map((s, i) => <button key={s.id} type="button" className="chip" aria-pressed={s.id === stage.id} onClick={() => setStageId(s.id)}><i style={{ background: stageColor(tt, i) }} />{s.name}</button>)}
+            {tt.stages.map((s, i) => <button key={s.id} type="button" className="chip" aria-pressed={s.id === stage.id} onClick={() => setStageId(s.id)}><i style={{ background: stageColor(tt, i) }} />{s.name}{tt.items.some(x => x.stageId === s.id && doubt.has(x.id)) && <Icon name="warning" size={16} />}</button>)}
             {tt.stages.length < 20 && <button type="button" className="chip add" onClick={() => { const s = newStage(tt.stages, `스테이지 ${tt.stages.length + 1}`); change({ ...tt, stages: [...tt.stages, s] }); setStageId(s.id); openSheet('stage', s.id); }}><Icon name="plus" size={16} />스테이지</button>}
           </div>
           <div className="sec"><h2>{stage.name}</h2><button type="button" className="text-btn" onClick={() => openSheet('stage', stage.id)}>이름·색 수정</button></div>
           <ul className="list spaced">
-            {list.map(i => <li key={i.id}><button type="button" className="item-row" onClick={() => openSheet('item', i.id)}><strong>{i.name}</strong><span>{i.start}–{i.end}</span></button></li>)}
+            {list.map(i => <li key={i.id}><button type="button" className={'item-row' + (doubt.has(i.id) ? ' doubt' : '')} onClick={() => openSheet('item', i.id)}><strong>{i.name}{doubt.has(i.id) && <small><Icon name="warning" size={14} />확인 필요</small>}</strong><span>{i.start}–{i.end}</span></button></li>)}
           </ul>
           {!list.length && <p className="state">아직 공연이 없습니다.</p>}
           <button type="button" className="btn wide tall" onClick={() => openSheet('item')}>공연 추가</button>
-          <div className="footer"><button type="button" className="btn primary wide tall" disabled={busy || !tt.items.length} onClick={save}>{busy ? '저장 중…' : `저장 (공연 ${tt.items.length}개)`}</button></div>
+          <div className="footer"><button type="button" className="btn primary wide tall" disabled={busy || !tt.items.length || !tt.title.trim()} onClick={save}>{busy ? '저장 중…' : `저장 (공연 ${tt.items.length}개)`}</button></div>
+          </div>
         </main>
       )}
-      {sheet === 'item' && <ItemSheet key={String(data)} tt={tt} stage={stage} item={tt.items.find(i => i.id === data) ?? null} onChange={change} />}
+      {sheet === 'item' && <ItemSheet key={String(data)} tt={tt} stage={stage} item={tt.items.find(i => i.id === data) ?? null} onChange={next => { change(next); if (typeof data === 'string') setDoubt(d => new Set([...d].filter(x => x !== data))); }} />}
       {sheet === 'stage' && tt.stages.some(s => s.id === data) && <StageSheet tt={tt} stage={tt.stages.find(s => s.id === data)!} onChange={change} />}
       {asking && <Confirm title="작성을 그만둘까요?" body="입력한 내용은 저장되지 않습니다." yes="그만두기" no="계속 작성" onYes={() => { release(); back(); }} onNo={() => setAsking(false)} />}
     </>
   );
+}
+
+/** 인식 결과와 나란히 보는 원본 사진. 누르면 크게 */
+function Shots({ shots }: { shots: string[] }) {
+  const [big, setBig] = useState(false);
+  return <div className="shots"><button type="button" aria-label={big ? '사진 작게' : '사진 크게'} className={big ? 'big' : ''} onClick={() => setBig(!big)}>{shots.map((s, i) => <img key={s} src={s} alt={`올린 시간표 사진 ${i + 1}`} />)}</button></div>;
 }
 
 function ItemSheet({ tt, stage, item, onChange }: { tt: Timetable; stage: Stage; item: Item | null; onChange: (t: Timetable) => void }) {

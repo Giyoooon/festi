@@ -7,7 +7,16 @@ account_id = "41a5668f3ab9fce48ef416ed5e67ba88"   # marker 와 같은 계정
 # 이 API 를 부를 수 있는 사이트. 로컬은 npm run dev 가 --var 로 localhost 를 넣음
 ALLOWED_ORIGINS = "https://giyoooon.github.io"
 
-# 비밀값: TURNSTILE_SECRET (npx wrangler secret put TURNSTILE_SECRET). 없으면 사람 확인이 꺼짐
+# 사진 인식 (src/parse.ts). 모델을 바꾸면 가격(백만 토큰당 달러 "입력,출력")도 같이 바꿀 것
+LLM_MODEL = "claude-opus-5-6"
+LLM_PRICE = "4,20"
+# 한 달에 이 금액을 넘으면 서버가 사진 인식을 멈춘다. Claude Console 의 한도와 따로 동작한다
+LLM_MONTHLY_USD = "100"
+
+# 비밀값 (npx wrangler secret put <이름>)
+#   TURNSTILE_SECRET   없으면 사람 확인이 꺼지고 사진 인식도 꺼짐
+#   ANTHROPIC_API_KEY  없으면 사진 인식이 꺼짐
+#   KOPIS_KEY          없으면 캘린더에 공개된 시간표만 나옴
 
 # D1 (배포 때 GitHub Actions 가 migrations/ 를 원격에 적용). 로컬: npx wrangler d1 migrations apply festi --local
 [[d1_databases]]

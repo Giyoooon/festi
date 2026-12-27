@@ -9,10 +9,16 @@
 //   POST   /api/timetables/:id/report       신고 { device }        X-Human-Pass
 //   GET    /api/board?sort=popular|recent&page=0   공개 목록
 //   GET    /api/board?month=2026-12                그 달의 공개 목록 (캘린더)
+//   GET    /api/festivals?month=2026-12            그 달의 대중음악 축제 (KOPIS)
+//   GET    /api/parse            사진 인식을 쓸 수 있는지 { ready }
+//   POST   /api/parse            시간표 사진 → 초안 { images: [base64] }   X-Human-Pass
 // 저장·수정 본문에 listed: true 를 넣으면 공개 목록에 나온다
 import { InvalidTimetable } from '../../shared/timetable';
 import * as board from './board';
+import { BudgetSpent } from './budget';
+import { festivals } from './festivals';
 import { NeedHuman, requireHuman, verifyHuman } from './human';
+import { BadPhoto, MAX_PHOTO_CHARS, MAX_PHOTOS, ParseFailed, parsePhotos, parseReady } from './parse';
 import { clientIp, limit, NO_INDEX, ROBOTS_TXT, TooMany } from './security';
 import * as timetables from './timetables';
 import type { Env } from './types';
@@ -38,10 +44,10 @@ function corsHeaders(req: Request, env: Env): Record<string, string> {
   };
 }
 
-async function readJson(req: Request): Promise<unknown> {
-  if (Number(req.headers.get('Content-Length')) > MAX_BODY) throw new TooLarge('내용이 너무 큽니다');
+async function readJson(req: Request, max = MAX_BODY): Promise<unknown> {
+  if (Number(req.headers.get('Content-Length')) > max) throw new TooLarge('내용이 너무 큽니다');
   const text = await req.text();
-  if (text.length > MAX_BODY) throw new TooLarge('내용이 너무 큽니다');
+  if (text.length > max) throw new TooLarge('내용이 너무 큽니다');
   try { return JSON.parse(text); } catch { throw new BadRequest('JSON 본문이 필요합니다'); }
 }
 
@@ -62,6 +68,17 @@ async function handle(req: Request, env: Env): Promise<Response> {
   if (path === '/api/board' && m === 'GET') {
     await limit(env, 'board', ip);
     return json(await board.list(env.DB, new URL(req.url).searchParams));
+  }
+  if (path === '/api/festivals' && m === 'GET') {
+    await limit(env, 'board', ip);
+    return json(await festivals(env, new URL(req.url).searchParams.get('month')));
+  }
+  if (path === '/api/parse' && m === 'GET') return json({ ready: await parseReady(env) });
+  if (path === '/api/parse' && m === 'POST') {
+    if (!await parseReady(env)) return json({ error: '지금은 사진 인식을 쓸 수 없습니다. 공연을 직접 입력해 주세요' }, 503);
+    await requireHuman(env, req.headers.get('X-Human-Pass'));
+    await limit(env, 'parse', ip);
+    return json(await parsePhotos(env, await readJson(req, MAX_PHOTOS * MAX_PHOTO_CHARS + 1000), ip));
   }
   const r = path.match(/^\/api\/timetables\/([A-Za-z0-9_-]{1,64})\/(save|report)$/);
   if (r && (m === 'POST' || (m === 'DELETE' && r[2] === 'save'))) {
@@ -86,7 +103,9 @@ function errorResponse(e: unknown): Response {
   if (e instanceof NeedHuman) return json({ error: e.message, needHuman: true }, 401);
   if (e instanceof TooMany) return json({ error: e.message }, 429, { 'Retry-After': '60' });
   if (e instanceof TooLarge) return json({ error: e.message }, 413);
-  if (e instanceof BadRequest || e instanceof board.BadQuery || e instanceof InvalidTimetable) return json({ error: e.message }, 400);
+  if (e instanceof BadRequest || e instanceof BadPhoto || e instanceof board.BadQuery || e instanceof InvalidTimetable) return json({ error: e.message }, 400);
+  if (e instanceof BudgetSpent) return json({ error: e.message }, 503);
+  if (e instanceof ParseFailed) return json({ error: e.message }, 502);
   if (e instanceof timetables.NotFound) return json({ error: e.message }, 404);
   if (e instanceof timetables.Forbidden) return json({ error: e.message }, 403);
   console.error(e);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseTimetable } from '../../shared/timetable';
-import { dropStage, emptyDraft, itemProblem, newItemId, newStage, putItem } from './draft';
+import { dropStage, emptyDraft, itemProblem, newItemId, newStage, putItem } from '../../shared/draft';
 
 const item = (id: string, start: string, end: string | null = null) => ({ id, stageId: 's1', name: 'A', start, end, note: null });
 

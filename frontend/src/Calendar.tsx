@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
+import { FESTIVAL_SOURCE, type Festival } from '../../shared/festival';
 import type { Listed } from '../../shared/summary';
-import { getMonth } from './api';
+import { getFestivals, getMonth } from './api';
 import { addMonth, longDate, monthDays, shortDate, today, weekday } from './dates';
 import { groupEvents } from './events';
 import { closeSheet, go, openSheet, useLocation } from './router';
@@ -16,8 +17,14 @@ export function Calendar() {
     getMonth(month).then(r => { if (live) setRemote({ month, items: r.items, failed: false }); }, () => { if (live) setRemote({ month, items: [], failed: true }); });
     return () => { live = false; };
   }, [month]);
+  const [kopis, setKopis] = useState<{ month: string; items: Festival[]; failed: boolean }>({ month: '', items: [], failed: false });
+  useEffect(() => {
+    let live = true;
+    getFestivals(month).then(r => { if (live) setKopis({ month, items: r.items, failed: !r.ok }); }, () => { if (live) setKopis({ month, items: [], failed: true }); });
+    return () => { live = false; };
+  }, [month]);
   const library = loadLibrary();
-  const events = useMemo(() => groupEvents([...(remote.month === month ? remote.items : []), ...library]), [remote, month, library]);
+  const events = useMemo(() => groupEvents([...(remote.month === month ? remote.items : []), ...library], kopis.month === month ? kopis.items : []), [remote, kopis, month, library]);
   const on = (d: string) => events.filter(e => e.date === d);
   const move = (n: number) => { const m = addMonth(month, n); setMonth(m); setDay(m === now.slice(0, 7) ? now : events.find(e => e.date.startsWith(m))?.date ?? m + '-01'); };
   const open = sheet === 'event' ? events.find(e => e.key === data) : null;
@@ -47,20 +54,21 @@ export function Calendar() {
           <ul className="list spaced">
             {on(day).map(e => (
               <li key={e.key}><button type="button" className="event-row" onClick={() => openSheet('event', e.key)}>
-                <span><strong>{e.title}</strong>{e.venue && <small>{e.venue}</small>}<small className="good">시간표 {e.tables.length}개</small></span><Icon name="next" />
+                <span><strong>{e.title}</strong>{e.venue && <small>{e.venue}</small>}{e.tables.length > 0 ? <small className="good">시간표 {e.tables.length}개</small> : <small>아직 시간표 없음</small>}</span><Icon name="next" />
               </button></li>
             ))}
           </ul>
-          {on(day).length === 0 && <p className="state">{remote.month !== month ? '불러오는 중…' : '이날 등록된 공연이 없습니다.'}</p>}
+          {on(day).length === 0 && <p className="state">{remote.month !== month || kopis.month !== month ? '불러오는 중…' : '이날 등록된 공연이 없습니다.'}</p>}
           {remote.failed && <p className="state">다른 사람이 공개한 공연을 불러오지 못했습니다. 내 시간표만 보입니다.</p>}
+          {kopis.failed && kopis.month === month && <p className="state">공연 일정을 지금 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.</p>}
+          <p className="foot">{FESTIVAL_SOURCE}</p>
         </section>
       </main>
       <TabBar page="calendar" />
       {open && (
         <Sheet title={open.title} sub={shortDate(open.date)}>
-          <h3>이미 만들어진 시간표</h3>
-          <ul className="list">{open.tables.map(t => <TimetableRow key={t.id} item={t} />)}</ul>
-          <button type="button" className="btn wide tall" onClick={() => closeSheet(() => go({ page: 'add' }, { data: { title: open.title, date: open.date, venue: open.venue } }))}>이 일정으로 새로 만들기</button>
+          {open.tables.length > 0 ? <><h3>이미 만들어진 시간표</h3><ul className="list">{open.tables.map(t => <TimetableRow key={t.id} item={t} />)}</ul></> : <p>{open.venue && <>{open.venue}<br /></>}아직 시간표가 없습니다. 처음으로 만들어 보세요.</p>}
+          <button type="button" className={'btn wide tall' + (open.tables.length ? '' : ' primary')} onClick={() => closeSheet(() => go({ page: 'add' }, { data: { title: open.title, date: open.date, venue: open.venue } }))}>{open.tables.length ? '이 일정으로 새로 만들기' : '이 일정으로 시간표 만들기'}</button>
         </Sheet>
       )}
     </>

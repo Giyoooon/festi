@@ -6,4 +6,16 @@ export interface Env {
   GUARD?: DurableObjectNamespace;
   /** Cloudflare Turnstile 비밀키 (wrangler secret). 없으면 사람 확인을 하지 않음 (src/human.ts) */
   TURNSTILE_SECRET?: string;
+  /** Claude API 키 (wrangler secret). 없으면 사진 인식이 꺼짐 (src/parse.ts) */
+  ANTHROPIC_API_KEY?: string;
+  LLM_MODEL?: string;
+  /** 백만 토큰당 달러 "입력,출력" */
+  LLM_PRICE?: string;
+  /** 사진 인식에 한 달에 쓸 수 있는 달러 (src/budget.ts) */
+  LLM_MONTHLY_USD?: string;
+  /** KOPIS 인증키 (wrangler secret). 없으면 캘린더에 공개된 시간표만 나옴 (src/festivals.ts) */
+  KOPIS_KEY?: string;
+  /** 로컬 검사에서 가짜 서버를 쓸 때만 */
+  ANTHROPIC_BASE_URL?: string;
+  KOPIS_BASE?: string;
 }

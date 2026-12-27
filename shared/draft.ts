@@ -1,6 +1,6 @@
 // 편집기에서 쓰는 순수 함수. 공연 id 는 고른 목록이 이걸로 저장되므로 한 번 정하면 바꾸지 않는다
-import { STAGE_COLORS } from '../../shared/summary';
-import { mins, type Item, type Stage, type Timetable } from '../../shared/timetable';
+import { STAGE_COLORS } from './summary';
+import { mins, type Item, type Stage, type Timetable } from './timetable';
 
 export const DAY_START = 6;   // 새 시간표: 새벽 6시 전은 다음 날로 본다
 

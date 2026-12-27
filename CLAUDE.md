@@ -15,13 +15,13 @@
 ### 미정 사항 (사용자에게 확인)
 
 - ~~기존 프로젝트의 프레임워크와 배포 위치~~ → 확정: `../marker` 와 같은 구성. 아래 "현재 상태" 참고
-- 사진 인식에 쓸 LLM API와 키 보유 여부
+- ~~사진 인식에 쓸 LLM API~~ → 확정: Claude API, 월 100달러 한도
 - 게시판을 정말 "누구나 보는 공개 목록"으로 할지, 링크 공유만으로 충분한지
 - ~~로그인 도입 여부~~ → 확정: 로그인 없음, 수정 토큰
 
 ## 현재 상태 (2026-12-27)
 
-- **M1, M2 배포됨. M3(편집기)와 M6(공개 목록·신고), 캘린더·메인·마이는 구현하고 로컬에서 확인, 배포 전.** 남은 것: KOPIS 연결(인증키 필요), M4 사진 인식, M5 약도 업로드
+- **M1~M4, M6 과 캘린더·메인·마이, KOPIS 연결까지 구현.** M4 사진 인식은 `ANTHROPIC_API_KEY` 를 등록하면 켜진다(실제 사진으로는 아직 확인 못 함). 남은 것: M5 약도 업로드
 - 사용자 결정: 프런트엔드는 **React**(Vite + TypeScript), 공유 주소는 `?schedule=<id>`(GitHub Pages 라 `?schedule=<id>` 를 못 씀), 로그인 없이 수정 토큰, 저장소는 `Giyoooon/festi`
 - 구성은 `../marker` 를 따른다: 프런트 GitHub Pages, API 는 별도 Worker(`festi-api`) + D1 + Guard(요청 수 제한 Durable Object) + Turnstile. Pages Functions 는 쓰지 않는다
 - **배포는 `prod` 브랜치에서만**(사용자 결정). `prod` 에 push → `deploy.yml` 이 테스트·API·화면 순서로 배포하고, 성공하면 그 커밋을 `main` 에 머지한다. `main` push 로는 배포되지 않는다
@@ -30,8 +30,9 @@
 - 화면 이동은 `frontend/src/router.ts`: 창(Sheet)도 방문 기록에 넣어 휴대폰 뒤로가기로 닫힌다. 작성 중이면 `setGuard` 로 물어본다
 - 내 시간표·고른 공연·좋아하는 가수는 localStorage 에만 있다(`storage.ts`). 저장한 시간표는 내용까지 두어 인터넷이 끊겨도 열린다
 - "많이 공유된" = 저장한 기기 수(`reactions` 테이블, 기기 번호의 해시). 신고 5건이면 목록에서 내려가고 작성자가 다시 공개할 수 없다
-- 캘린더는 지금 공개된 시간표와 내 시간표만 보여 준다
-- 캘린더 후보는 KOPIS 오픈API 축제 목록(`prffest`, 대중음악 `shcate=CCCD`). 출처 표시 필수, 한 번에 31일·100건
+- 캘린더는 KOPIS 대중음악 축제(`backend/src/festivals.ts`, `prffest`, `shcate=CCCD`)와 공개된 시간표, 내 시간표를 합친다. 한 달치를 D1 에 12시간 두고, 출처 표시는 이용 조건이라 지우지 말 것. 인증키가 주소에 들어가므로 요청 주소를 로그에 남기지 않는다
+- 사진 인식(`backend/src/parse.ts`)은 `ANTHROPIC_API_KEY`, `TURNSTILE_SECRET`, 남은 예산이 모두 있어야 켜진다. 화면은 `GET /api/parse` 로 확인한다
+- 비용 차단은 두 겹: Claude Console 의 한도 + 서버(`budget.ts`, `LLM_MONTHLY_USD`). 서버는 부르기 전에 최대 금액을 잡고 끝나면 실제 금액으로 바꾼다. 모델을 바꾸면 `LLM_PRICE` 도 바꿀 것
 - 디자인은 Figma 로 관리한다(사용자 결정). 화면이나 스타일을 바꾸기 전에 `DESIGN.md` 를 볼 것
 - `shared/timetable.ts`: 데이터 타입과 검증(`parseTimetable`). 화면과 서버가 같이 쓴다. M3 편집기와 M4 인식 결과도 이걸로 검증할 것
 - 데이터 모델에 더한 필드: `marks`(격자 표시 `{stageId, time, label}`), `mapUrl`(사이트에 같이 배포된 약도). `mapImageKey` 는 클라이언트가 보내도 버린다(M5 에서 서버가 정함)
@@ -138,7 +139,9 @@ CREATE TABLE timetables (
 
 | 메서드 | 경로 | 설명 | 보호 |
 |---|---|---|---|
-| POST | `/api/parse` | 사진 → JSON 초안 | Turnstile + IP당 일일 횟수 제한 |
+| POST | `/api/parse` | 사진 → JSON 초안 | Turnstile + IP당 하루 10번 + 월 예산 |
+| GET | `/api/parse` | 사진 인식을 쓸 수 있는지 | — |
+| GET | `/api/festivals?month=` | 그 달의 대중음악 축제 (KOPIS) | — |
 | POST | `/api/timetables` | 저장, `{id, editToken}` 반환 | Turnstile |
 | GET | `/api/timetables/:id` | 조회 | — |
 | PUT | `/api/timetables/:id` | 수정 | 수정 토큰 |
