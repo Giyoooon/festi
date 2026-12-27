@@ -40,7 +40,15 @@ Figma 의 ✓, ⚠ 는 글꼴에 없어서 아이콘(Icon/Check, Icon/Warning)�
 | 마이 | Artist Chip, Timetable Row |
 | 시간표 추가 (직접 / 캘린더에서) | App Bar, Field, Photo Upload, Toggle Row |
 | 인식 결과 확인 | Chip, Review Row |
-| 시간표 보기 (저장 전) | 기존 시간표 화면 + App Bar |
+| 시간표 (한눈에 / 크게 / 다른 사람 것) | Timetable Bar, View Toggle, Icon Button, Stage Header Fit, Slot |
+| 내 타임테이블 | Sheet Header, Pick Item, Gap Item |
+| 약도 (전체 / 확대) | App Bar, Icon/Plus, Icon/Minus |
+| 저장 직후, 더보기 | Sheet Header, Button |
+| 인식 중, 나가기 확인 | App Bar, Dialog |
+
+- Slot 크기: S = 한눈에(1시간 36px), M = 크게(1시간 84px), L = PC(1시간 120px)
+- 새 변수 stage-tint/1~6, color/pick-tint: 스테이지 색 22%(겹침색 20%)를 `--panel` 에 섞은 색. CSS 는 `color-mix`
+- 이름이 `이전/` 으로 시작하는 컴포넌트와 화면은 지금 배포된 코드의 모습이다. 새 디자인을 코드로 옮기면 지운다
 
 - 썸네일(Mini Timetable)은 스테이지 색과 공연 시간으로 그린다. 포스터는 쓰지 않는다
 - 공통 컴포넌트: Tab Bar, Section Header, Icon/*
