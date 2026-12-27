@@ -3,11 +3,12 @@ import { Calendar } from './Calendar';
 import { Editor } from './Editor';
 import { Home } from './Home';
 import { My } from './My';
+import { Past } from './Past';
 import { go, useLocation } from './router';
 import { saveEditToken, useStorage } from './storage';
 import { TimetablePage } from './TimetablePage';
 
-const TITLES = { home: 'FESTI', calendar: '페스티벌 캘린더', my: '마이', add: '시간표 추가' };
+const TITLES = { home: 'FESTI', calendar: '페스티벌 캘린더', my: '마이', past: '지난 공연', add: '시간표 추가' };
 
 export function App() {
   const { page, id, editToken, picks } = useLocation();
@@ -20,6 +21,7 @@ export function App() {
   switch (page) {
     case 'calendar': return <Calendar />;
     case 'my': return <My />;
+    case 'past': return <Past />;
     case 'add': return <Editor />;
     default: return <Home />;
   }

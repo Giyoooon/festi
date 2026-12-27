@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { loginState, logout, removeAccount, startLogin, unsaved } from './account';
 import { loginUrl } from './api';
 import kakaoButton from './assets/kakao-login.png';
-import { isPast, today } from './dates';
 import { upcoming } from './Home';
 import { knownNames } from './months';
+import { PAST_SHOWN, pastEvents } from './Past';
 import { closeSheet, openSheet, useLocation } from './router';
 import { artistKey, matches } from './artists';
 import { loadArtists, loadCached, loadLibrary, saveArtists } from './storage';
@@ -14,7 +14,7 @@ import { Confirm, Icon, Link, Sheet, TabBar, TimetableRow } from './ui';
 export function My() {
   const { sheet } = useLocation(), artists = loadArtists(), soon = upcoming();
   const login = loginState();
-  const past = loadLibrary().filter(x => isPast(x.date, today())).sort((a, b) => b.date!.localeCompare(a.date!));
+  const past = pastEvents();
   const drop = (name: string) => { saveArtists(artists.filter(a => a !== name)); say('뺐습니다: ' + name, { label: '되돌리기', run: () => saveArtists(artists) }); };
   return (
     <>
@@ -31,8 +31,8 @@ export function My() {
           {soon.length ? <ul className="list">{soon.map(x => <TimetableRow key={x.id} item={x} mine />)}</ul> : <p className="state">다가오는 공연이 없습니다. <Link to={{ page: 'add' }}>시간표 추가</Link></p>}
         </section>
         <section>
-          <div className="sec"><h2>지난 공연</h2></div>
-          {past.length ? <ul className="list">{past.map(x => <TimetableRow key={x.id} item={x} mine />)}</ul> : <p className="state">날짜가 지난 시간표가 여기에 모입니다.</p>}
+          <div className="sec"><h2>지난 공연</h2>{past.length > PAST_SHOWN && <Link to={{ page: 'past' }}>자세히 보기</Link>}</div>
+          {past.length ? <ul className="list">{past.slice(0, PAST_SHOWN).map(x => <TimetableRow key={x.id} item={x} mine />)}</ul> : <p className="state">날짜가 지난 시간표가 여기에 모입니다.</p>}
         </section>
         {login === 'in' && <section className="account">
           <p>{unsaved() ? '아직 저장하지 못한 변경이 있습니다. 인터넷에 연결되면 저장합니다.' : '카카오 계정으로 로그인했습니다. 좋아하는 가수, 내 시간표, 고른 공연이 계속 남습니다.'}</p>

@@ -12,6 +12,7 @@ describe('주소', () => {
     expect(readRoute(makeLink(BASE, { id: 'a', editToken: 'T_-9' }))).toEqual({ ...EMPTY, id: 'a', editToken: 'T_-9' });
     expect(readRoute(makeLink(BASE, { id: 'a', view: 'map' }))).toEqual({ ...EMPTY, id: 'a', view: 'map' });
     expect(readRoute(makeLink(BASE, { page: 'calendar' })).page).toBe('calendar');
+    expect(readRoute(makeLink(BASE, { page: 'past' })).page).toBe('past');
   });
   it('아무것도 없거나 모르는 값이면 메인', () => {
     expect(makeLink(BASE, {})).toBe('https://giyoooon.github.io/festi/');
