@@ -4,3 +4,6 @@ node_modules/
 .dev.vars
 frontend/config.js
 dist/
+
+# 사진 인식 시험용 포스터 (저작물이라 올리지 않음)
+ocr_test/

@@ -21,7 +21,7 @@
 
 ## 현재 상태 (2026-12-27)
 
-- **M1~M4, M6 과 캘린더·메인·마이, KOPIS 연결까지 구현.** M4 사진 인식은 `ANTHROPIC_API_KEY` 를 등록하면 켜진다(실제 사진으로는 아직 확인 못 함). 남은 것: M5 약도 업로드
+- **M1~M4, M6 과 캘린더·메인·마이, KOPIS 연결까지 구현.** M4 사진 인식은 `ANTHROPIC_API_KEY` 를 등록해서 켜져 있다(실제 포스터 4장·공연 118개로 확인: 시간은 모두 맞음, 한 장 5~13초·약 0.035달러). 남은 것: M5 약도 업로드
 - 사용자 결정: 프런트엔드는 **React**(Vite + TypeScript), 공유 주소는 `?schedule=<id>`(GitHub Pages 라 `?schedule=<id>` 를 못 씀), 로그인 없이 수정 토큰, 저장소는 `Giyoooon/festi`
 - 구성은 `../marker` 를 따른다: 프런트 GitHub Pages, API 는 별도 Worker(`festi-api`) + D1 + Guard(요청 수 제한 Durable Object) + Turnstile. Pages Functions 는 쓰지 않는다
 - **배포는 `prod` 브랜치에서만**(사용자 결정). `prod` 에 push → `deploy.yml` 이 테스트·API·화면 순서로 배포하고, 성공하면 그 커밋을 `main` 에 머지한다. `main` push 로는 배포되지 않는다
