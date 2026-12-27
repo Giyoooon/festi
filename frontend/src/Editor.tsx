@@ -82,8 +82,8 @@ export function Editor({ start, saved, onSaved }: Props) {
           <label>날짜<input type="date" value={tt.date ?? ''} onChange={e => change({ ...tt, date: e.target.value || null })} /></label>
           <label>장소 (선택)<input value={tt.venue ?? ''} maxLength={100} placeholder="예: 난지한강공원" onChange={e => change({ ...tt, venue: e.target.value || null })} /></label>
           {!saved && (photo
-            ? <label className={'photo-soon on' + (reading ? ' busy' : '')}><Icon name="camera" size={32} /><strong role="status">{reading ? '사진을 읽는 중…' : '시간표 사진으로 만들기'}</strong>
-              <small>{reading ? '시간이 조금 걸립니다. 이 화면을 열어 두세요.' : `사진 ${MAX_PHOTOS}장까지. AI(Claude)로 보내 읽고, 이 서비스에는 저장하지 않습니다.`}</small>
+            ? <label className={'photo-soon on' + (reading ? ' busy' : '')}>{reading ? <i className="spinner" aria-hidden="true" /> : <Icon name="camera" size={32} />}<strong role="status">{reading ? '시간표를 분석하는 중…' : '시간표 사진으로 만들기'}</strong>
+              <small>{reading ? '최대 30초 정도 걸려요. 이 화면을 열어 두세요.' : `사진 ${MAX_PHOTOS}장까지. AI(Claude)로 보내 읽고, 이 서비스에는 저장하지 않습니다.`}</small>
               <input type="file" accept="image/*" multiple disabled={reading} onChange={e => { void readPhotos([...e.target.files ?? []]); e.target.value = ''; }} /></label>
             : <div className="photo-soon"><Icon name="camera" size={32} /><strong>지금은 사진으로 만들 수 없습니다</strong><small>공연을 직접 입력해 주세요.</small></div>)}
           <label className="switch"><span>다른 사람에게 공개<small>메인과 캘린더에서 다른 사람이 저장할 수 있습니다.</small></span>
