@@ -2,6 +2,8 @@
 
 Figma: https://www.figma.com/design/uFEumu3GqJ0SBmHOOdW9Ad (페이지: 1 기초, 2 컴포넌트, 3 화면)
 
+코드에서 바뀐 디자인은 `design/figma-plugin/` 플러그인으로 옮긴다(MCP 는 무료 요금제에서 한 달 20번뿐). Figma 데스크톱 앱 → Plugins → Development → Import plugin from manifest. 실행 전 버전 기록을 남기고, 다시 실행하면 플러그인이 만든 `390 / ` 화면과 Calendar Cell 만 새로 그린다.
+
 자동 동기화는 없다. Figma 에서 고치면 이 표를 보고 코드에 옮기고, 코드에서 고치면 Figma 도 고친다. 이름은 양쪽에서 같이 바꾼다.
 
 ## 변수 (Figma `festi` 컬렉션 ↔ `frontend/src/style.css` `:root`)
