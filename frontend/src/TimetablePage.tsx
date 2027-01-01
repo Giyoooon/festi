@@ -19,7 +19,7 @@ import { copy, message, say } from './toast';
 import { AppBar, Confirm, Icon, IconButton, Link, removeFromLibrary, saveToLibrary, Sheet } from './ui';
 
 /** 저장한 시간표는 이 시간 안에 다시 열면 서버에 묻지 않는다. 연결이 안 됐으면 조금 뒤에 다시 해 본다 */
-const FRESH = 30 * 60_000, RETRY = 5 * 60_000;
+const FRESH = 6 * 3600_000, RETRY = 30 * 60_000;
 
 export interface Doc { tt: Timetable; listed: boolean }
 
@@ -55,10 +55,13 @@ export function TimetablePage({ id }: { id: string }) {
   if (view === 'map' && doc.tt.mapUrl) return <MapView src={import.meta.env.BASE_URL + doc.tt.mapUrl} title={doc.tt.title} />;
   // 저장해 둔 옛 내용으로 새 내용을 덮어쓰지 않게, 서버에서 받은 뒤에만 고친다
   if ((view === 'edit' || view === 'items') && token) return fresh ? <Editor start={doc} saved={{ id, token }} onSaved={setDoc} /> : <><AppBar title="수정" /><p className="state" role="status">불러오는 중…</p></>;
-  return <Viewer id={id} doc={doc} token={token} />;
+  const check = async () => {
+    try { const r = await getTimetable(id); setDoc({ tt: r.data, listed: r.listed }); setFresh(true); putLibrary(id, r.data); setChecked(id, Date.now()); say(JSON.stringify(r.data) === JSON.stringify(doc.tt) ? '바뀐 내용이 없습니다' : '바뀐 내용을 받았습니다'); } catch (e) { say(message(e)); }
+  };
+  return <Viewer id={id} doc={doc} token={token} onCheck={check} />;
 }
 
-function Viewer({ id, doc, token }: { id: string; doc: Doc; token: string | null }) {
+function Viewer({ id, doc, token, onCheck }: { id: string; doc: Doc; token: string | null; onCheck: () => Promise<void> }) {
   const { tt } = doc, { sheet, data, picks: linked } = useLocation(), isWide = useWide();
   const slots = useMemo(() => schedule(tt), [tt]);
   const colors = useMemo(() => new Map(tt.stages.map((s, i) => [s.id, stageColor(tt, i)])), [tt]);
@@ -122,6 +125,7 @@ function Viewer({ id, doc, token }: { id: string; doc: Doc; token: string | null
         <Sheet title="더보기">
           <ul className="menu">
             {more('이미지로 저장', () => openSheet('image', null, true))}
+            {saved && id !== SAMPLE_ID && more('바뀐 내용 확인', () => closeSheet(() => { void onCheck(); }))}
             {more('행사 안내 (입장 시간, 부스)', () => openSheet('info', null, true))}
             {token && <>{more('제목·일정 수정', () => go({ id, view: 'edit' }, { replace: true }))}{more('공연 수정', () => go({ id, view: 'items' }, { replace: true }))}{more('수정용 링크 복사', copyEdit)}</>}
             {saved ? more('내 시간표에서 빼기', () => closeSheet(() => removeFromLibrary(id))) : more('내 시간표에 저장', () => closeSheet(save))}
