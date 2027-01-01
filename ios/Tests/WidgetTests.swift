@@ -25,6 +25,12 @@ final class WidgetTests: XCTestCase {
         XCTAssertNil(s.rows(27 * 60)[0].slot)
         XCTAssertEqual(s.rows(24 * 60 + 5, limit: 2).map(\.label), ["STATION", "WHITEMOON"])
     }
+    func testWindow() throws {
+        let s = try show(), m = 24 * 60 + 5
+        XCTAssertEqual(s.window(m, hours: 3), (23 * 60 + 30)..<(26 * 60 + 30))
+        XCTAssertEqual(s.window(-1440, hours: 3).lowerBound, s.first); XCTAssertEqual(s.window(40 * 60, hours: 2).upperBound, s.last)
+        XCTAssertNil(s.later(s.window(m, hours: 3), m)); XCTAssertEqual(s.later(s.window(15 * 60, hours: 3), 15 * 60)?.start, "19:30")
+    }
     func testMoments() throws {
         let s = try show(), t = s.moments(from: s.date(23 * 60 + 2))
         XCTAssertEqual(t[1], s.date(23 * 60 + 5)); XCTAssertEqual(t.last, s.date(s.last))
@@ -35,6 +41,12 @@ final class WidgetTests: XCTestCase {
         let lock = CGSize(width: 172, height: 76), big = CGSize(width: 364, height: 382)
         for (name, m) in [("before", 19 * 60), ("now", 24 * 60 + 5), ("last", 25 * 60 + 10), ("over", 28 * 60), ("dday", -3 * 1440)] { shot("lock-" + name, LockView(show: s, now: at(m)).foregroundStyle(.white), lock) }
         for (name, m) in [("before", 13 * 60), ("now", 24 * 60 + 5), ("late", 27 * 60 + 20), ("over", 29 * 60)] { shot("stages-" + name, StagesView(show: s, now: at(m)).foregroundStyle(.white), lock) }
+        let mid = CGSize(width: 364, height: 170)
+        for (name, m) in [("now", 24 * 60 + 5), ("evening", 20 * 60 + 5), ("early", 15 * 60), ("late", 27 * 60 + 20), ("dday", -1440)] {
+            shot("window-" + name, WindowView(show: s, now: at(m)).padding(12), big)
+            shot("strip-" + name, WindowView(show: s, now: at(m), across: true).padding(12), mid)
+        }
+        shot("window-tint", WindowView(show: s, now: at(24 * 60 + 5)).padding(12).environment(\.widgetRenderingMode, .accented), big)
         shot("lock-none", LockView(show: nil, now: .now).foregroundStyle(.white), lock)
         shot("lock-nopick", LockView(show: try show([]), now: at(1200)).foregroundStyle(.white), lock)
         for (name, m) in [("now", 24 * 60 + 5), ("dday", -1440)] { shot("board-" + name, BoardView(show: s, now: at(m)).padding(12), big) }

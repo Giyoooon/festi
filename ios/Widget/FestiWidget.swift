@@ -45,4 +45,16 @@ struct BoardWidget: Widget {
     }
 }
 
-@main struct FestiWidgets: WidgetBundle { var body: some Widget { StagesWidget(); NowWidget(); BoardWidget() } }
+struct WindowWidgetView: View {
+    @Environment(\.widgetFamily) var family
+    let entry: Entry
+    var body: some View { WindowView(show: entry.show, now: entry.date, across: family == .systemMedium).padding(12).containerBackground(.black, for: .widget).widgetURL(link(entry.show)) }
+}
+struct WindowWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "window", provider: Provider()) { WindowWidgetView(entry: $0) }
+            .configurationDisplayName("지금 시간대").description("지금부터 두세 시간을 크게. 고른 공연은 색으로 표시").supportedFamilies([.systemLarge, .systemMedium]).contentMarginsDisabled()
+    }
+}
+
+@main struct FestiWidgets: WidgetBundle { var body: some Widget { StagesWidget(); NowWidget(); WindowWidget(); BoardWidget() } }
