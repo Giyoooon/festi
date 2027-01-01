@@ -367,19 +367,37 @@ function slotText(f, name, s, e, open, col, sh, color) {
   const big = Math.min(fit, sh * 0.5), small = Math.min(7.2, Math.max(6, sh * 0.4)), y = (sh - big * 1.05 - small) / 2;
   wtext(f, '이름', name, big, { w: col - 6, h: big * 1.15, x: 4, y, lead: 105, track: -4, color }); wtext(f, '시간', time, small, { font: C, w: col - 6, h: small, x: 4, y: y + big * 1.05, lead: 100, track: -2, color });
 }
-/** 잠금화면 네모 위젯: 스테이지마다 한 줄 */
+/** 잠금화면 네모 위젯: 지금 막대를 왼쪽에 고정하고 앞으로 85분 (ios/Shared/Strip.swift) */
 function stagesWidget(page, x, y) {
-  // [스테이지, 공연, 시간, 진행 중, 고름]
-  const sets = { Now: [['STATION', '혁오', '~00:20', 1, 1], ['VIVID', 'LUCY', '00:20'], ['WHITEMOON', 'THE SOLUTIONS', '~00:40', 1], ['CONTENTS', '새·복·받', '01:10']], Before: [['STATION', 'Tokai', '15:30'], ['VIVID', '58D', '14:00'], ['WHITEMOON', 'FuturePeerClub', '17:30'], ['CONTENTS', '새·복·받', '14:50']], Late: [['STATION', '끝', ''], ['VIVID', '끝', ''], ['WHITEMOON', 'IDIOTAPE', '~04:00', 1], ['CONTENTS', '끝', '']] };
-  const all = Object.keys(sets).map(k => { const c = wcomponent(page, 'State=' + k, '', 172, 76); sets[k].forEach(([st, name, time, live, on], i) => {
-    const row = figma.createFrame(); row.name = st; row.resize(172, 19); row.fills = []; row.opacity = live || !sets[k].some(v => v[3]) ? 1 : 0.6; c.appendChild(row); row.x = 0; row.y = i * 19;
-    wtext(row, 'Stage', st, 6.8, { font: C, w: 45, h: 19, track: -1, color: 'color/text-muted' });
-    let left = 46; if (on) { const v = figma.createNodeFromSvg('<svg width="9" height="9" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 13l5 5L20 6" stroke="#fff" stroke-width="5"/></svg>'); v.name = '고름'; v.resize(9, 9); row.appendChild(v); v.x = left; v.y = 5; left += 12; for (const p of v.findAllWithCriteria({ types: ['VECTOR'] })) p.strokes = [paint('color/text')]; }
-    wtext(row, 'Name', name, name.length > 12 ? 10.5 : 12, { w: 172 - left - 38, h: 19, x: left, weight: on ? 'Bold' : 'Medium' });
-    if (time) wtext(row, 'Time', time, 11, { w: 38, h: 19, x: 134, align: 'RIGHT', weight: 'Medium' });
-  }); return c; });
-  const set = mark(figma.combineAsVariants(all, page)); set.name = 'Widget/Stages'; set.description = '잠금화면 네모 위젯. 스테이지마다 지금 공연과 ~끝 시간, 쉬는 중이면 흐리게 다음 공연과 시작 시간. 고른 공연은 ✓. 스테이지가 5개 이상이면 고른 공연, 진행 중, 곧 시작하는 순서로 네 개';
-  all.forEach((c, i) => { c.x = 20 + i * 192; c.y = 20; }); set.resize(20 + 3 * 192, 116); set.fills = [paint('color/bg')]; set.x = x; set.y = y;
+  const W = 172, H = 76, rail = 12, x0 = 15, span = 85, gap = 2, h = (H - gap * 2) / 3, em = s => [...s].reduce((n, ch) => n + (/[가-힣]/.test(ch) ? 0.92 : ch === ' ' ? 0.25 : /[()·]/.test(ch) ? 0.4 : 0.66), 0);
+  const all = [['Now', 1445], ['Evening', 1205], ['Start', 1405], ['Late', 1590]].map(([state, m]) => {
+    const c = wcomponent(page, 'State=' + state, '', W, H), at = v => x0 + (v - m) / span * (W - x0);
+    // 고른 공연, 진행 중, 곧 시작하는 순서로 세 스테이지
+    const rows = WSTAGES.map(([name], i) => { const mine = WSHOWS.filter(s => s[0] === i), live = mine.filter(s => s[2] <= m && m < s[3]).pop(), s = live || mine.find(v => v[2] > m); return { i, name, s, live: !!live, rank: s ? (WPICKS.includes(s[1]) ? 0 : 20000) + (live ? 0 : 10000) + s[2] : 99999 }; });
+    const keep = [...rows].sort((a, b) => a.rank - b.rank).slice(0, 3), list = rows.filter(r => keep.includes(r));
+    list.forEach((r, n) => {
+      const top = n * (h + gap), near = WSHOWS.filter(s => s[0] === r.i && s[3] > m && s[2] < m + span - 4);
+      wtext(c, '스테이지', r.name[0], 9.5, { w: rail, h, x: 0, y: top, align: 'CENTER' }).opacity = r.live ? 1 : 0.7;
+      near.forEach(([, name, s, e, open], j) => {
+        const live = s <= m, on = WPICKS.includes(name), cut = e > m + span, left = live ? x0 : at(s), w = Math.max(3, Math.min(W, at(e)) - left - 1), limit = live ? (near[j + 1] ? at(near[j + 1][2]) - 2 : W) - left : w, room = Math.max(w, limit);
+        const time = live ? (open ? whm(s) + '–' : '~' + whm(e)) : w < 62 ? whm(s) : whm(s) + '–' + (open ? '' : whm(e)), tick = on ? 11 : 0, tw = room - 7, size = Math.max(8, Math.min(11.5, (tw - tick) / em(name))), need = Math.min(room, Math.max(tick + em(name) * size, time.length * 5.2) + 8);
+        const f = figma.createFrame(); f.name = name; f.resize(room, h); f.fills = []; f.clipsContent = true; c.appendChild(f); f.x = left; f.y = top;
+        const plate = (label, pw, alpha) => { const b = wrect(f, label, 0, 0, pw, h, 'color/text', 0, alpha); b.topLeftRadius = b.bottomLeftRadius = live ? 0 : 5; b.topRightRadius = b.bottomRightRadius = cut || (on && label === '남은 시간' && need > w) ? 0 : 5; };
+        if (on && need > w) plate('글자 자리', need, 0.66);
+        plate('남은 시간', w, on ? 1 : live ? 0.3 : 0.17);
+        const ink = on ? 'color/on-color' : 'color/text', soft = on || live ? 1 : 0.85;
+        if (room < 36) { wtext(f, '시간', time, 9, { w: room - 4, h, x: 4, color: ink }).opacity = soft; return; }
+        if (on) checkIcon(f, 4, 3.5, 9, ink);
+        wtext(f, '이름', name, size, { w: tw - tick + 2, h: 14, x: 4 + tick, y: 1, lead: 110, track: -4, color: ink }).opacity = soft;
+        wtext(f, '시간', time, 9, { w: tw, h: 10, x: 4, y: 14, lead: 105, weight: 'Medium', color: ink }).opacity = soft;
+      });
+      if (!near.length) wtext(c, '다음', r.s ? whm(r.s[2]) + ' ' + r.s[1] : '끝', 10.5, { w: W - x0 - 4, h, x: x0 + 4, y: top, weight: 'Medium' }).opacity = 0.6;
+    });
+    wrect(c, '지금 막대', rail, 0, 2.4, H, 'color/text', 1.2);
+    return c;
+  });
+  const set = mark(figma.combineAsVariants(all, page)); set.name = 'Widget/Lock Strip'; set.description = '잠금화면 네모 위젯. 왼쪽 막대가 지금, 오른쪽으로 85분. 스테이지는 고른 공연, 진행 중, 곧 시작하는 순서로 세 개. 진행 중이면 ~끝 시간, 아니면 시작 시간. 옅은 바탕은 글자 자리이고 진한 바탕이 실제로 남은 시간. 실제 잠금화면에서는 iOS 가 한 가지 색으로 바꾼다';
+  all.forEach((c, i) => { c.x = 20 + i * 192; c.y = 20; }); set.resize(20 + 4 * 192, 116); set.fills = [paint('color/bg')]; set.x = x; set.y = y;
   return set;
 }
 /** 홈 화면 큰 위젯 364×382: 전체 시간표와 지금 시각 */
