@@ -45,3 +45,6 @@ export function shortTitle(title: string): string {
 export const breakable = (s: string) => s
   .replace(/([가-힣])(?=(페스타|페스티벌|페스트|원먼스|뮤직|재즈|콘서트|음악|축제|싱어))/g, '$1\u200b').replace(/(COUNT|STREET)(?=[A-Z])/gi, '$1\u200b')
   .replace(/[가-힣]{5,}/g, w => (w.length === 5 ? w.slice(0, 3) + '\u200b' + w.slice(3) : w.replace(/.{4}(?=.{2})/g, '$&\u200b')));
+
+/** 긴 한글 낱말이 두 줄이 될 때 끝 글자만 떨어지지 않게 가운데에 줄이 바뀔 자리를 넣는다: 극동아시아|타이거즈 */
+export const halved = (s: string) => s.replace(/[가-힣]{7,}/g, w => { const n = Math.ceil(w.length / 2); return w.slice(0, n) + '\u200b' + w.slice(n); });

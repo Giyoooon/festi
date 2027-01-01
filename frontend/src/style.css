@@ -244,8 +244,9 @@ html.locked .toast{bottom:auto;top:calc(12px + env(safe-area-inset-top))}
   .viewer.fit .wrap,.tt.fit{flex:1;display:flex;flex-direction:column}
   .tt.fit .grid{flex:1;min-height:calc(var(--hours)*26px)}
   .tt.fit .mark{display:none}
-  .fit .slot{padding:0 4px 0 6px;border-radius:var(--r-xs);display:flex;align-items:center}
-  .fit .slot b{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+  .fit .slot{padding:0 2px 0 5px;border-radius:var(--r-xs);display:flex;align-items:center;container-type:size}
+  .fit .slot b{font-size:11px;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+  @container (min-height:24px){.fit .slot b{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.08}}   /* 칸이 높으면 긴 이름을 두 줄로 */
   .fit .slot>i{display:none}
   .fit .slot>.icon{position:static;width:10px;height:10px}
   /* 크게: 찾아갈 홀을 머리글에 같이 보여 준다 (스크롤해도 위에 고정). 긴 장소 이름은 세 줄까지 */
@@ -281,6 +282,9 @@ html.locked .toast{bottom:auto;top:calc(12px + env(safe-area-inset-top))}
   .side h2{font-size:16px;margin-bottom:8px}
   .side>.btn{margin-bottom:12px}
 }
+
+/* 아이폰에서 홈 화면 앱으로 열면 상태 막대 아래까지 흐려진다. 제목이 그 밑으로 내려오게 */
+@media (display-mode:standalone){@supports (-webkit-touch-callout:none){.appbar,.titlebar{margin-top:16px}}}
 
 /* ── 내 타임테이블 ── */
 .pick{display:flex;align-items:center;gap:14px}

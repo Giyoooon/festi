@@ -2,9 +2,11 @@
 import { stageColor } from '../../shared/summary';
 import { mins, type Timetable } from '../../shared/timetable';
 import { shortDate } from './dates';
+import { halved } from './events';
 import { gaps, gapText, gridRange, NO_END_MIN, type Slot } from './time';
 
-export type PictureKind = 'lock' | 'full';
+/** lock: 고른 공연만 담은 잠금화면, lockAll: 시간표 전체를 담은 잠금화면, full: 사진첩에서 확대해 볼 큰 그림 */
+export type PictureKind = 'lock' | 'lockAll' | 'full';
 export type LockPlace = 'up' | 'mid' | 'down';
 const BG = '#0b0d0c', TEXT = '#f4f7f5', MUTED = '#aab4ae', HALF = '#222725', PICK = '#ff3ea5', ON = '#04100a';
 const BODY = '"IBM Plex Sans KR",system-ui,-apple-system,"Malgun Gothic",sans-serif', DISPLAY = '"Chakra Petch",' + BODY;
@@ -23,9 +25,9 @@ export function wrap(width: (s: string) => number, text: string, max: number, li
     while (n < chars.length && width(chars.slice(0, n + 1).join('') + (last ? '…' : '')) <= max) n++;
     let head = chars.slice(0, n).join('');
     if (last) { out.push(head.trimEnd() + '…'); return out; }
-    const space = head.lastIndexOf(' ');
-    if (chars[n] !== ' ' && space > 0) head = head.slice(0, space);
-    out.push(head.trimEnd()); rest = rest.slice(head.length).trim();
+    const space = Math.max(head.lastIndexOf(' '), head.lastIndexOf('\u200b'));
+    if (chars[n] !== ' ' && chars[n] !== '\u200b' && space > 0) head = head.slice(0, space);
+    out.push(head.trimEnd()); rest = rest.slice(head.length).replace(/^[\s\u200b]+/, '');
   }
   return out;
 }
@@ -34,8 +36,10 @@ const lines = (c: Ctx, text: string, max: number, n: number) => wrap(s => c.meas
 /** 글을 넣을 자리. 단위는 화면 높이 844 기준. 아이폰은 시계 밑에 위젯 줄이 있고, 안드로이드는 아래쪽에 지문 표시가 있는 기종이 많다
     시계 위치는 사람마다 바꿀 수 있는데 웹에서는 알 수 없어서 위·아래로 옮길 수 있게 한다 */
 export function lockArea(android: boolean, place: LockPlace): { top: number; bottom: number } {
+  // 아이폰 값은 아이폰(1206×2622) 캡처에서 쟀다: 시계는 0.25, 위젯 줄은 0.36 에서 끝나고 아래 단추는 0.87 에서 시작한다. "위로"는 위젯을 쓰지 않는 사람용
+  if (!android) return { top: { up: 236, mid: 326, down: 346 }[place], bottom: 728 };
   const move = { up: -40, mid: 0, down: 40 }[place];
-  return android ? { top: 270 + move, bottom: 640 + move } : { top: 318 + move, bottom: Math.min(738, 738 + move) };
+  return { top: 270 + move, bottom: 640 + move };
 }
 /** 그 자리에 몇 줄을 어떻게 넣을지 */
 export function lockPlan(n: number, { top, bottom }: { top: number; bottom: number }): { top: number; row: number; gap: number; shown: number } {
@@ -88,6 +92,41 @@ function drawLock(c: Ctx, w: number, h: number, tt: Timetable, chosen: Slot[], c
   if (chosen.length > plan.shown) { c.fillStyle = MUTED; c.font = `500 ${12 * k}px ${BODY}`; c.fillText(`외 ${chosen.length - plan.shown}개는 앱에서 볼 수 있습니다`, left + 12 * k, (y + plan.row / 2) * k); }
 }
 
+/** 시간표 전체를 잠금화면의 빈자리에 줄여 넣는다. 시간은 쓰지 않고 왼쪽 눈금으로 읽는다 */
+function drawLockAll(c: Ctx, w: number, h: number, tt: Timetable, slots: Slot[], picks: ReadonlySet<string>, colors: Map<string, string>, area: { top: number; bottom: number }) {
+  c.fillStyle = '#000'; c.fillRect(0, 0, w, h); c.textBaseline = 'middle';
+  const k = h / 844, axis = 26 * k, gap = 3 * k, left = 6 * k, col = (w - left * 2 - axis - gap * (tt.stages.length - 1)) / tt.stages.length;
+  const start = Math.floor(Math.min(...slots.map(s => s.startMin)) / 60) * 60, end = Math.max(...slots.map(s => s.endMin ?? s.startMin + NO_END_MIN));
+  // 홀이 모두 다르면 찾아갈 홀을, 아니면 스테이지 이름을 쓴다
+  const byHall = tt.stages.every(o => o.hall) && new Set(tt.stages.map(o => o.hall)).size === tt.stages.length, headFont = `700 ${9 * k}px ${DISPLAY}`;
+  c.font = headFont;
+  const heads = tt.stages.map(st => lines(c, byHall ? st.hall! : st.name, col - 2 * k, 2)), tall = (Math.max(...heads.map(t => t.length)) - 1) * 9.5;
+  const top = (area.top + 20 + tall) * k, at = (m: number) => top + (m - start) / (end - start) * (area.bottom * k - top);
+  c.fillStyle = MUTED; c.font = `500 ${11 * k}px ${BODY}`; c.fillText(lines(c, [tt.date && shortDate(tt.date), tt.title].filter(Boolean).join(' · '), w - left * 2 - axis, 1)[0], left + axis, (area.top - 12) * k);
+  for (let m = start; m <= end; m += 60) {
+    c.fillStyle = HALF; c.fillRect(left + axis, at(m), w - left * 2 - axis, Math.max(1, k * 0.7));
+    c.textAlign = 'right'; c.fillStyle = m % 1440 ? MUTED : TEXT; c.font = `700 ${10.5 * k}px ${DISPLAY}`; c.fillText(String((m / 60) % 24).padStart(2, '0'), left + axis - 5 * k, at(m) + k); c.textAlign = 'left';
+  }
+  tt.stages.forEach((st, i) => {
+    const x = left + axis + i * (col + gap), color = colors.get(st.id) ?? stageColor(tt, i);
+    c.textAlign = 'center'; c.fillStyle = TEXT; c.font = headFont; heads[i].forEach((t, l) => c.fillText(t, x + col / 2, (area.top + 5 + tall - (heads[i].length - 1 - l) * 9.5) * k)); c.textAlign = 'left';
+    box(c, x + col / 2 - 9 * k, (area.top + 12.5 + tall) * k, 18 * k, 2.5 * k, k, color);
+    for (const s of slots) {
+      if (s.stageId !== st.id) continue;
+      const y = at(s.startMin) + 0.6 * k, sh = at(s.endMin ?? s.startMin + NO_END_MIN) - y - 0.6 * k, on = picks.has(s.id);
+      box(c, x, y, col, sh, Math.min(3 * k, sh / 3), on ? color : mix(color, 0.24));
+      const max = col - 7 * k, name = halved(s.name), set = (size: number, n: number) => { f = size; c.font = `700 ${f}px ${BODY}`; t = lines(c, name, max, n); };
+      let f = 0, t: string[] = [];
+      c.fillStyle = on ? ON : TEXT;
+      // 한 줄에 안 들어가면 두 줄로, 칸이 낮아 두 줄이 안 되면 글자를 조금 줄인다
+      set(Math.min(10.5 * k, sh * 0.8), 1);
+      if (t[0]?.endsWith('…') && sh >= 18.5 * k) set(Math.min(10.5 * k, sh * 0.48), 2);
+      else for (const least = f * 0.78; t[0]?.endsWith('…') && f > least; ) set(f - 0.4 * k, 1);
+      t.forEach((v, l) => c.fillText(v, x + 4 * k, y + sh / 2 + (l - (t.length - 1) / 2) * f * 1.02));
+    }
+  });
+}
+
 const HEAD = 250, HOUR = 150, W = 1080;
 function drawFull(c: Ctx, h: number, tt: Timetable, slots: Slot[], picks: ReadonlySet<string>, colors: Map<string, string>) {
   const { start } = gridRange(tt, slots), axis = 64, gap = 8, col = (W - axis - 20 - gap * (tt.stages.length - 1)) / tt.stages.length, at = (m: number) => HEAD + (m - start) / 60 * HOUR;
@@ -111,7 +150,7 @@ function drawFull(c: Ctx, h: number, tt: Timetable, slots: Slot[], picks: Readon
       c.save();
       box(c, x, y, col, sh, 10, on ? color : mix(color, 0.22)); c.clip();
       c.fillStyle = on ? ON : TEXT; c.font = `700 ${small}px ${BODY}`;
-      const room = sh - 12, n = Math.max(1, Math.min(2, Math.floor((room - small) / (small * 1.15)))), t = lines(c, s.name, col - 16, n), time = room >= (t.length + 1) * small * 1.12;
+      const room = sh - 12, n = Math.max(1, Math.min(2, Math.floor((room - small) / (small * 1.15)))), t = lines(c, halved(s.name), col - 16, n), time = room >= (t.length + 1) * small * 1.12;
       const top = time ? y + 8 + small / 2 : y + sh / 2 - (t.length - 1) * small * 0.575;
       t.forEach((v, l) => c.fillText(v, x + 9, top + l * small * 1.15));
       if (time) { c.fillStyle = on ? ON : MUTED; c.font = `500 ${small * 0.86}px ${DISPLAY}`; c.fillText(lines(c, `${s.start}–${s.end ?? ''}`, col - 14, 1)[0], x + 9, top + t.length * small * 1.15); }
@@ -146,9 +185,11 @@ export function lockSize(width: number, height: number, ratio: number): [number,
 export async function makePicture(kind: PictureKind, tt: Timetable, slots: Slot[], picks: ReadonlySet<string>, colors: Map<string, string>, area = lockArea(false, 'mid')): Promise<Blob> {
   const canvas = document.createElement('canvas'), chosen = slots.filter(s => picks.has(s.id));
   await fonts([tt.title, tt.venue, ...tt.stages.flatMap(s => [s.name, s.hall]), ...(kind === 'lock' ? chosen : slots).map(s => s.name), '고른 공연 개 분 겹침 여유 스테이지 이동 앞 종료 시간 미표기'].join(''));
-  if (kind === 'lock') [canvas.width, canvas.height] = lockSize(screen.width, screen.height, devicePixelRatio);
+  if (kind !== 'full') [canvas.width, canvas.height] = lockSize(screen.width, screen.height, devicePixelRatio);
   else { const { start, end } = gridRange(tt, slots); canvas.width = W; canvas.height = HEAD + (end - start) / 60 * HOUR + 40; }
   const c = canvas.getContext('2d')!;
-  if (kind === 'lock') drawLock(c, canvas.width, canvas.height, tt, chosen, colors, area); else drawFull(c, canvas.height, tt, slots, picks, colors);
+  if (kind === 'lock') drawLock(c, canvas.width, canvas.height, tt, chosen, colors, area);
+  else if (kind === 'lockAll') drawLockAll(c, canvas.width, canvas.height, tt, slots, picks, colors, area);
+  else drawFull(c, canvas.height, tt, slots, picks, colors);
   return new Promise((ok, no) => canvas.toBlob(b => (b ? ok(b) : no(new Error('이미지를 만들지 못했습니다'))), 'image/png'));
 }

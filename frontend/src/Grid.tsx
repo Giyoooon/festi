@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { mins, type Timetable } from '../../shared/timetable';
 import { artistKey } from './artists';
+import { halved } from './events';
 import { gridRange, minutesInto, NO_END_MIN, type Slot } from './time';
 import { Icon, vars } from './ui';
 
@@ -54,7 +55,7 @@ export function Grid({ tt, slots, colors, picks, liked, zoom, onToggle }: Props)
               return (
                 <button key={s.id} type="button" className={'slot' + (len < 40 ? ' short' : '') + (len < 25 ? ' tiny' : '')} aria-pressed={on} aria-disabled={!onToggle} onClick={() => onToggle?.(s)}
                   aria-label={`${s.name}${like ? ' (좋아하는 가수)' : ''}, ${st.name}, ${s.start}부터 ${s.end ? s.end + '까지' : '종료 미표기'}`} style={{ top: pct(s.startMin - start), height: `calc(${pct(len)} - 2px)` }}>
-                  <b>{like && <Icon name="heart" size={11} fill />}{s.name}</b><i>{s.start}–{s.end}</i>{on && <Icon name="check" size={12} />}
+                  <b>{like && <Icon name="heart" size={11} fill />}{halved(s.name)}</b><i>{s.start}–{s.end}</i>{on && <Icon name="check" size={12} />}
                 </button>
               );
             })}
