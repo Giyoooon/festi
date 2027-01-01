@@ -40,20 +40,20 @@ struct StagesView: View {
     let show: Show?, now: Date
     var body: some View {
         if let show {
-            let rows = show.rows(show.minute(now)), size: CGFloat = rows.count > 3 ? 12.5 : 14
+            let rows = show.rows(show.minute(now)), playing = rows.contains(where: \.live), size: CGFloat = rows.count > 3 ? 12.5 : 14
             if rows.allSatisfy({ $0.slot == nil }) { LockView(show: show, now: now) } else {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(rows) { r in
                         HStack(spacing: 4) {
-                            Text(r.label).font(.system(size: 9, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7).frame(width: 42, alignment: .leading).opacity(0.75)
+                            Text(r.label).font(.system(size: 8.5, weight: .semibold).width(.condensed)).lineLimit(1).minimumScaleFactor(0.6).frame(width: 42, alignment: .leading).opacity(0.75)
                             if let s = r.slot {
                                 if s.picked { Image(systemName: "checkmark").font(.system(size: 9, weight: .black)) }
-                                Text(s.name).font(.system(size: size, weight: s.picked ? .heavy : .semibold)).lineLimit(1).minimumScaleFactor(0.75)
+                                Text(s.name).font(.system(size: size, weight: s.picked ? .heavy : .semibold).width(s.name.count > 11 ? .condensed : .standard)).lineLimit(1).minimumScaleFactor(0.65)
                                 Spacer(minLength: 0)
                                 Text(r.live ? s.end.map { "~" + $0 } ?? "진행 중" : s.start).font(.system(size: 11.5, weight: .semibold)).monospacedDigit().fixedSize()
                             } else { Text("끝").font(.system(size: size, weight: .semibold)); Spacer(minLength: 0) }
                         }
-                        .opacity(r.live ? 1 : 0.6).frame(maxHeight: .infinity)
+                        .opacity(r.live || !playing ? 1 : 0.6).frame(maxHeight: .infinity)
                     }
                 }
             }
@@ -90,7 +90,7 @@ struct SlotText: View {
             }
         } else {
             VStack(alignment: .leading, spacing: h < 16 ? -1.5 : -0.5) {
-                Text(s.name).font(.system(size: min(9.5, h * 0.56), weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
+                Text(s.name).font(.system(size: min(9.5, h * 0.53), weight: .bold).width(s.name.count > 14 ? .condensed : .standard)).lineLimit(1).minimumScaleFactor(0.6)
                 Text(s.time).font(.system(size: min(7.5, max(6.2, h * 0.4)), weight: .semibold)).tracking(-0.2).monospacedDigit().lineLimit(1)
             }.fixedSize(horizontal: false, vertical: true)
         }
@@ -120,6 +120,10 @@ struct BoardView: View {
                     Rectangle().fill(Color.line).frame(width: g.size.width - axis, height: 0.5).offset(x: axis, y: y(v))
                     Text(String(format: "%02d", v / 60 % 24)).font(.system(size: 9, weight: .bold)).monospacedDigit().foregroundStyle(v % 1440 == 0 ? Color.white : .soft).frame(width: axis - 4, height: 10, alignment: .trailing).offset(y: y(v) - 5)
                 }
+                // 막대가 이름과 시간을 덮지 않게 칸보다 먼저 그리고, 진행 중인 칸에는 바탕과 글자 사이에 다시 그린다
+                if m >= show.first && m <= show.last {
+                    Rectangle().fill(Color.pick.opacity(0.75)).frame(width: g.size.width, height: 1.5).offset(y: y(m) - 0.75)
+                }
                 ForEach(show.slots) { s in
                     if let i = show.stages.firstIndex(where: { $0.id == s.stageId }) {
                         let h = max(6, y(s.drawnEnd) - y(s.startMin) - 1), color = Color(hex: s.color), past = m >= s.drawnEnd && m < show.last   // 끝난 공연은 어둡게, 글자는 읽히게
@@ -128,13 +132,12 @@ struct BoardView: View {
                             SlotText(s: s, h: h).foregroundStyle(past ? Color(hex: "#98a29d") : s.picked ? .black : .white).padding(.leading, 3).padding(.trailing, 2)
                             Spacer(minLength: 0)
                         }
-                        .frame(width: col, height: h).background { Color.black; if s.picked { color.opacity(past ? 0.22 : 1) } else { Color.slot.opacity(past ? 0.6 : 1) } }.clipShape(RoundedRectangle(cornerRadius: 2.5))
+                        .frame(width: col, height: h).background { Color.black; if s.picked { color.opacity(past ? 0.22 : 1) } else { Color.slot.opacity(past ? 0.6 : 1) }; if m >= s.startMin && m < s.drawnEnd { Color.clear.overlay(alignment: .top) { Color.pick.opacity(0.75).frame(height: 1.5).offset(y: y(m) - y(s.startMin) - 1.25) } } }.clipShape(RoundedRectangle(cornerRadius: 2.5))
                         .overlay { if s.picked { RoundedRectangle(cornerRadius: 2.5).stroke(past ? color.opacity(0.6) : .white, lineWidth: 1) } }
                         .offset(x: axis + CGFloat(i) * (col + gap), y: y(s.startMin) + 0.5)
                     }
                 }
                 if m >= show.first && m <= show.last {
-                    Rectangle().fill(Color.pick.opacity(0.75)).frame(width: g.size.width, height: 1.5).offset(y: y(m) - 0.75)
                     Text(clock(m)).font(.system(size: 8, weight: .heavy)).tracking(-0.3).foregroundStyle(.black).lineLimit(1).minimumScaleFactor(0.8).frame(width: axis - 1, height: 12).background(Color.pick, in: RoundedRectangle(cornerRadius: 2)).offset(y: y(m) - 6)
                 }
             }

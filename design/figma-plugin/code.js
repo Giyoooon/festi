@@ -321,8 +321,8 @@ async function sheetScreen(page) {
 // ── 위젯 (ios/Shared/Views.swift 와 같은 크기와 색. 실제 기기 글꼴은 SF Pro·Apple SD Gothic Neo) ──
 // <widgets>
 const PHONE = [402, 874], WSTAGES = [['STATION STARDUST', '19d9f5'], ['VIVID PLANET 27', 'ff6a2f'], ['WHITEMOON LOUNGE', 'eef1ef'], ['CONTENTS & EVENT', '2ff551']];
-/** [스테이지, 이름, 시작 분, 끝 분] 카운트다운 판타지 */
-const WSHOWS = [[0,"Tokai",930,970],[0,"까치산",990,1030],[0,"나상현씨밴드",1050,1090],[0,"지소쿠리클럽",1110,1150],[0,"Dragon Pony",1170,1220],[0,"극동아시아타이거즈",1240,1290],[0,"터치드",1320,1370],[0,"혁오",1400,1460],[0,"실리카겔",1490,1540],[0,"Lacuna",1560,1600],[1,"58D",840,870],[1,"컨파인드 화이트",890,930],[1,"AxMxP",950,990],[1,"캔트비블루",1010,1050],[1,"오월오일",1070,1120],[1,"ONEWE",1140,1190],[1,"Redoor",1220,1270],[1,"FTISLAND",1300,1350],[1,"CNBLUE",1380,1430],[1,"LUCY",1460,1500],[2,"FuturePeerClub",1050,1090],[2,"산보",1110,1150],[2,"OYSTERS",1170,1210],[2,"포져군단",1230,1270],[2,"LOW HIGH LOW",1290,1330],[2,"초록불꽃소년단",1350,1400],[2,"THE SOLUTIONS",1430,1480],[2,"KARDI",1500,1550],[2,"LIFERADIO",1570,1610],[2,"IDIOTAPE",1630,1680],[2,"DJ Funkin Cat (Closing Party)",1680,1740],[3,"새·복·받",890,920],[3,"밴드판 컬링 선수권 대회",950,1000],[3,"새·복·받",1050,1080],[3,"헌 신 줄게 새 신 다오",1110,1160],[3,"베개 싸움 챔피언십 (PFC)",1190,1240],[3,"양말의 온도",1260,1300],[3,"새·복·받",1330,1360],[3,"새·복·받",1510,1540]];
+/** [스테이지, 이름, 시작 분, 끝 분, 종료 미표기면 1] 카운트다운 판타지 */
+const WSHOWS = [[0,"Tokai",930,970],[0,"까치산",990,1030],[0,"나상현씨밴드",1050,1090],[0,"지소쿠리클럽",1110,1150],[0,"Dragon Pony",1170,1220],[0,"극동아시아타이거즈",1240,1290],[0,"터치드",1320,1370],[0,"혁오",1400,1460],[0,"실리카겔",1490,1540],[0,"Lacuna",1560,1600,1],[1,"58D",840,870],[1,"컨파인드 화이트",890,930],[1,"AxMxP",950,990],[1,"캔트비블루",1010,1050],[1,"오월오일",1070,1120],[1,"ONEWE",1140,1190],[1,"Redoor",1220,1270],[1,"FTISLAND",1300,1350],[1,"CNBLUE",1380,1430],[1,"LUCY",1460,1500,1],[2,"FuturePeerClub",1050,1090],[2,"산보",1110,1150],[2,"OYSTERS",1170,1210],[2,"포져군단",1230,1270],[2,"LOW HIGH LOW",1290,1330],[2,"초록불꽃소년단",1350,1400],[2,"THE SOLUTIONS",1430,1480],[2,"KARDI",1500,1550],[2,"LIFERADIO",1570,1610],[2,"IDIOTAPE",1630,1680],[2,"DJ Funkin Cat (Closing Party)",1680,1740],[3,"새·복·받",890,920],[3,"밴드판 컬링 선수권 대회",950,1000],[3,"새·복·받",1050,1080],[3,"헌 신 줄게 새 신 다오",1110,1160],[3,"베개 싸움 챔피언십 (PFC)",1190,1240],[3,"양말의 온도",1260,1300],[3,"새·복·받",1330,1360],[3,"새·복·받",1510,1540]];
 const WPICKS = ['Dragon Pony', '터치드', '혁오', '실리카겔'], WNOW = 1445;
 const mark = n => { if (n.setPluginData && typeof TAG !== 'undefined') n.setPluginData(TAG, '1'); return n; };
 /** 데이터의 색과 가장 가까운 스테이지 변수 */
@@ -359,32 +359,56 @@ function lockWidget(page, x, y) {
   all.forEach((c, i) => { c.x = 20 + i * 192; c.y = 20; }); set.resize(20 + 4 * 192, 116); set.fills = [paint('color/bg')]; set.x = x; set.y = y;
   return set;
 }
+const whm = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+/** 칸 안의 이름과 시간. 낮은 칸(30분 공연)은 한 줄에 나란히 */
+function slotText(f, name, s, e, open, col, sh, color) {
+  const time = whm(s) + '–' + (open ? '' : whm(e)), fit = name.length > 20 ? 5.2 : name.length > 14 ? 6.2 : name.length > 11 ? 7.4 : /^[가-힣]{9,}$/.test(name) ? 7.8 : 9;
+  if (sh < 13) { wtext(f, '이름', name, 8, { w: col - 42, h: sh, x: 4, track: -4, color }); wtext(f, '시간', time, 6.2, { font: C, w: 36, h: sh, x: col - 38, align: 'RIGHT', track: -2, color }); return; }
+  const big = Math.min(fit, sh * 0.5), small = Math.min(7.2, Math.max(6, sh * 0.4)), y = (sh - big * 1.05 - small) / 2;
+  wtext(f, '이름', name, big, { w: col - 6, h: big * 1.15, x: 4, y, lead: 105, track: -4, color }); wtext(f, '시간', time, small, { font: C, w: col - 6, h: small, x: 4, y: y + big * 1.05, lead: 100, track: -2, color });
+}
+/** 잠금화면 네모 위젯: 스테이지마다 한 줄 */
+function stagesWidget(page, x, y) {
+  // [스테이지, 공연, 시간, 진행 중, 고름]
+  const sets = { Now: [['STATION', '혁오', '~00:20', 1, 1], ['VIVID', 'LUCY', '00:20'], ['WHITEMOON', 'THE SOLUTIONS', '~00:40', 1], ['CONTENTS', '새·복·받', '01:10']], Before: [['STATION', 'Tokai', '15:30'], ['VIVID', '58D', '14:00'], ['WHITEMOON', 'FuturePeerClub', '17:30'], ['CONTENTS', '새·복·받', '14:50']], Late: [['STATION', '끝', ''], ['VIVID', '끝', ''], ['WHITEMOON', 'IDIOTAPE', '~04:00', 1], ['CONTENTS', '끝', '']] };
+  const all = Object.keys(sets).map(k => { const c = wcomponent(page, 'State=' + k, '', 172, 76); sets[k].forEach(([st, name, time, live, on], i) => {
+    const row = figma.createFrame(); row.name = st; row.resize(172, 19); row.fills = []; row.opacity = live || !sets[k].some(v => v[3]) ? 1 : 0.6; c.appendChild(row); row.x = 0; row.y = i * 19;
+    wtext(row, 'Stage', st, 6.8, { font: C, w: 45, h: 19, track: -1, color: 'color/text-muted' });
+    let left = 46; if (on) { const v = figma.createNodeFromSvg('<svg width="9" height="9" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 13l5 5L20 6" stroke="#fff" stroke-width="5"/></svg>'); v.name = '고름'; v.resize(9, 9); row.appendChild(v); v.x = left; v.y = 5; left += 12; for (const p of v.findAllWithCriteria({ types: ['VECTOR'] })) p.strokes = [paint('color/text')]; }
+    wtext(row, 'Name', name, name.length > 12 ? 10.5 : 12, { w: 172 - left - 38, h: 19, x: left, weight: on ? 'Bold' : 'Medium' });
+    if (time) wtext(row, 'Time', time, 11, { w: 38, h: 19, x: 134, align: 'RIGHT', weight: 'Medium' });
+  }); return c; });
+  const set = mark(figma.combineAsVariants(all, page)); set.name = 'Widget/Stages'; set.description = '잠금화면 네모 위젯. 스테이지마다 지금 공연과 ~끝 시간, 쉬는 중이면 흐리게 다음 공연과 시작 시간. 고른 공연은 ✓. 스테이지가 5개 이상이면 고른 공연, 진행 중, 곧 시작하는 순서로 네 개';
+  all.forEach((c, i) => { c.x = 20 + i * 192; c.y = 20; }); set.resize(20 + 3 * 192, 116); set.fills = [paint('color/bg')]; set.x = x; set.y = y;
+  return set;
+}
 /** 홈 화면 큰 위젯 364×382: 전체 시간표와 지금 시각 */
 function boardWidget(page, x, y) {
   const w = 364, h = 382, edge = 12, axis = 24, head = 16, gap = 2, a = 14 * 60, b = 29 * 60, iw = w - edge * 2, col = (iw - axis - gap * 3) / 4, tall = h - edge * 2 - head - 4, at = m => edge + head + (m - a) / (b - a) * tall, left = i => edge + axis + i * (col + gap);
   const c = wcomponent(page, 'Widget/Board', '홈 화면 큰 위젯. 고른 공연은 스테이지 색 + 흰 테두리, 끝난 공연은 어둡게, 분홍 막대는 지금 시각(5분마다)', w, h); c.fills = [paint('color/bg')]; c.cornerRadius = 24; c.x = x; c.y = y;
   for (let m = a; m <= b; m += 60) { wrect(c, '시간 선', edge + axis, at(m), iw - axis, 0.5, 'color/line-half'); wtext(c, '시각', String(m / 60 % 24).padStart(2, '0'), 9, { font: C, w: axis - 4, h: 10, x: edge, y: at(m) - 5, align: 'RIGHT', color: m === 1440 ? 'color/text' : 'color/text-muted', track: 0 }); }
   WSTAGES.forEach(([name, hex], i) => { wtext(c, '스테이지', name, 7.5, { font: C, w: col, h: 9, x: left(i), y: edge - 1, align: 'CENTER', track: -1 }); wrect(c, '스테이지 색', left(i) + col / 2 - 8, edge + 9, 16, 2, stageVar(hex), 1); });
-  for (const [i, name, s, e] of WSHOWS) {
+  wrect(c, '지금 선', edge, at(WNOW) - 0.75, iw, 1.5, 'color/pick', 0, 0.75);
+  for (const [i, name, s, e, open] of WSHOWS) {
     const on = WPICKS.includes(name), past = WNOW >= e, sh = Math.max(6, at(e) - at(s) - 1), color = stageVar(WSTAGES[i][1]), f = figma.createFrame();
     f.name = name; f.resize(col, sh); f.cornerRadius = 2.5; f.clipsContent = true; c.appendChild(f); f.x = left(i); f.y = at(s) + 0.5;
     f.fills = [paint('color/bg')]; wrect(f, '바탕', 0, 0, col, sh, on ? color : V['stage-tint/1'] ? 'stage-tint/1' : 'color/panel', 0, past ? (on ? 0.22 : 0.6) : 1);
     if (on) { f.strokes = [paint(past ? color : 'color/text')]; f.strokeWeight = past ? 0.6 : 1; f.strokeAlign = 'OUTSIDE'; } else wrect(f, '스테이지 색', 0, 0, 2, sh, color, 0, past ? 0.5 : 1);
-    const long = name.length > 13, two = long && sh >= 20;
-    wtext(f, '이름', two ? name.replace('선수권 대회', '\n선수권 대회').replace(' \n', '\n') : name, Math.min(long ? 7.5 : name.length > 9 ? 8.5 : /^[가-힣]{9,}$/.test(name) ? 8 : 9.5, sh * 0.78), { w: col - 6, h: sh, x: 4, lines: two ? 2 : 1, lead: 105, track: -4, color: past ? 'color/text-muted' : on ? 'color/on-color' : 'color/text' });
+    if (WNOW >= s && !past) wrect(f, '지금 선', 0, at(WNOW) - at(s) - 1.25, col, 1.5, 'color/pick', 0, 0.75);   // 막대가 글자를 덮지 않게 칸 바탕과 글자 사이에
+    slotText(f, name, s, e, open, col, sh, past ? 'color/text-muted' : on ? 'color/on-color' : 'color/text');
   }
-  wrect(c, '지금 선', edge, at(WNOW) - 0.75, iw, 1.5, 'color/pick', 0, 0.75);
   wrect(c, '지금 바탕', edge, at(WNOW) - 6, axis - 1, 12, 'color/pick', 2); wtext(c, '지금', '00:05', 7.5, { font: C, w: axis - 1, h: 12, x: edge, y: at(WNOW) - 6, align: 'CENTER', color: 'color/on-color', track: -2 });
   return c;
 }
 function phone(page, name, x, y) { const f = mark(figma.createFrame()); f.name = '402 / ' + name; f.resize(PHONE[0], PHONE[1]); f.fills = [paint('color/bg')]; f.cornerRadius = 48; f.clipsContent = true; page.appendChild(f); f.x = x; f.y = y; return f; }
 /** 부품 둘과, 놓인 모습 두 화면을 그린다 */
 function widgets(parts, screens, px, py, sx, sy) {
-  const lock = lockWidget(parts, px, py), board = boardWidget(parts, px, py + 156);
+  const lock = lockWidget(parts, px, py), board = boardWidget(parts, px, py + 156), stages = stagesWidget(parts, px + 868, py);
   const l = phone(screens, '위젯 · 잠금화면', sx, sy);
   wtext(l, '한 줄 위젯', '00:50 실리카겔', 17, { w: 300, h: 24, x: 51, y: 72, align: 'CENTER', weight: 'Medium' });
   wtext(l, '시계', '00:05', 96, { w: 340, h: 112, x: 31, y: 96, align: 'CENTER', track: -2 });
-  const li = lock.children.find(n => n.name === 'State=Now').createInstance(); l.appendChild(li); li.x = 28; li.y = 232;
+  const li = lock.children.find(n => n.name === 'State=Now').createInstance(); l.appendChild(li); li.x = 209; li.y = 232;   // 네모 위젯은 나란히 두 개까지 들어간다
+  const si = stages.children.find(n => n.name === 'State=Now').createInstance(); l.appendChild(si); si.x = 21; si.y = 232;
   for (const x of [46, 306]) wrect(l, '아래 단추', x, 774, 50, 50, 'color/line-half', 25);
   wrect(l, '홈 막대', 132, 860, 138, 5, 'color/text', 3);
   const h = phone(screens, '위젯 · 홈 화면', sx + PHONE[0] + 80, sy); h.fills = [paint('color/line-half')];
@@ -393,7 +417,7 @@ function widgets(parts, screens, px, py, sx, sy) {
   wtext(h, '위젯 이름', 'FESTI', 12, { w: 364, h: 16, x: 19, y: 462, align: 'CENTER', weight: 'Medium' });
   for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) wrect(h, '앱 자리', 31 + i * 93, 498 + r * 98, 62, 62, 'color/line', 15);
   wrect(h, '독', 12, 762, 378, 96, 'color/line', 32, 0.6);
-  return [lock, board, l, h];
+  return [lock, board, l, h, stages];
 }
 // </widgets>
 
