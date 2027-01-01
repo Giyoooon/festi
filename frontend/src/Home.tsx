@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Listed } from '../../shared/summary';
 import { getBoard } from './api';
 import { isPast, today } from './dates';
+import { isFresh, keepBoard, loadBoard } from './months';
 import { go } from './router';
 import { loadLibrary } from './storage';
 import { message } from './toast';
@@ -40,8 +41,10 @@ function Browse() {
   const [tries, setTries] = useState(0);
   useEffect(() => {
     let live = true;
-    setList(null); setError(null);
-    getBoard(sort, 0).then(r => { if (live) setList({ ...r, page: 0 }); }, e => { if (live) setError(message(e)); });
+    const had = loadBoard(sort);   // 받아 둔 것을 먼저 보여 주고, 오래됐을 때만 새로 받는다
+    setList(had && { ...had, page: 0 }); setError(null);
+    if (isFresh(had)) return;
+    getBoard(sort, 0).then(r => { keepBoard(sort, { ...r, at: Date.now() }); if (live) setList({ ...r, page: 0 }); }, e => { if (live && !had) setError(message(e)); });
     return () => { live = false; };
   }, [sort, tries]);
   const more = () => list && getBoard(sort, list.page + 1).then(r => setList({ items: [...list.items, ...r.items.filter(x => !list.items.some(y => y.id === x.id))], more: r.more, page: list.page + 1 }), e => setError(message(e)));

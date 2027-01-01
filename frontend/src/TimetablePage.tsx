@@ -7,14 +7,19 @@ import { shortDate } from './dates';
 import { Editor } from './Editor';
 import { Grid } from './Grid';
 import { SAMPLE_ID } from './links';
+import { useOffline } from './offline';
+import { PictureSheet } from './PictureSheet';
 import { MapView } from './MapView';
 import { countText, MyPicks } from './MyPicks';
 import { closeSheet, go, linkTo, openSheet, useLocation } from './router';
 import { artistKey } from './artists';
-import { dropLibrary, inLibrary, loadArtists, loadCached, loadEditToken, loadPicks, loadZoom, putLibrary, saveEditToken, savePicks, saveZoom } from './storage';
+import { dropLibrary, inLibrary, loadArtists, loadCached, loadChecked, loadEditToken, loadPicks, loadZoom, putLibrary, saveEditToken, savePicks, saveZoom, setChecked } from './storage';
 import { schedule, type Slot } from './time';
 import { copy, message, say } from './toast';
 import { AppBar, Confirm, Icon, IconButton, Link, removeFromLibrary, saveToLibrary, Sheet } from './ui';
+
+/** 저장한 시간표는 이 시간 안에 다시 열면 서버에 묻지 않는다. 연결이 안 됐으면 조금 뒤에 다시 해 본다 */
+const FRESH = 30 * 60_000, RETRY = 5 * 60_000;
 
 export interface Doc { tt: Timetable; listed: boolean }
 
@@ -26,21 +31,24 @@ export function TimetablePage({ id }: { id: string }) {
   const { view } = useLocation();
   const [doc, setDoc] = useState<Doc | null>(() => { const tt = loadCached(id); return tt && { tt, listed: false }; });
   const [error, setError] = useState<string | null>(null), [fresh, setFresh] = useState(id === SAMPLE_ID);
+  const token = loadEditToken(id), canEdit = !!token;
   useEffect(() => {
     if (id === SAMPLE_ID) return;
+    const ago = Date.now() - loadChecked(id);
+    if (ago >= 0 && ago < FRESH && loadCached(id) && !canEdit) return;   // 수정할 수 있는 사람은 늘 새 내용을 받는다
     let live = true;
     getTimetable(id).then(r => {
       if (!live) return;
       setDoc({ tt: r.data, listed: r.listed }); setFresh(true);
-      if (inLibrary(id)) putLibrary(id, r.data);
+      if (inLibrary(id)) { putLibrary(id, r.data); setChecked(id, Date.now()); }
     }, e => {
       if (!live) return;
-      if (!loadCached(id)) setError(message(e));
-      else say(e instanceof ApiError && e.status === 404 ? '만든 사람이 지운 시간표입니다. 저장해 둔 내용을 보여 드립니다' : '인터넷 연결이 없어 저장해 둔 내용을 보여 드립니다');
+      if (!loadCached(id)) { setError(message(e)); return; }
+      setChecked(id, Date.now() - FRESH + RETRY);
+      say(e instanceof ApiError && e.status === 404 ? '만든 사람이 지운 시간표입니다. 저장해 둔 내용을 보여 드립니다' : '인터넷 연결이 없어 저장해 둔 내용을 보여 드립니다');
     });
     return () => { live = false; };
-  }, [id]);
-  const token = loadEditToken(id);
+  }, [id, canEdit]);   // 수정용 링크로 열면 권한이 조금 뒤에 생긴다
 
   if (error) return <><AppBar title="시간표" /><main className="page"><div className="state"><p>{error}</p><Link to={{ page: 'home' }} replace className="btn">메인으로</Link></div></main></>;
   if (!doc) return <><AppBar title="시간표" /><p className="state" role="status">불러오는 중…</p></>;
@@ -56,7 +64,7 @@ function Viewer({ id, doc, token }: { id: string; doc: Doc; token: string | null
   const colors = useMemo(() => new Map(tt.stages.map((s, i) => [s.id, stageColor(tt, i)])), [tt]);
   const [busy, setBusy] = useState(false);
   const mine = new Set(loadPicks(id)), shown = linked ? new Set(linked) : mine, chosen = slots.filter(s => shown.has(s.id));
-  const liked = new Set(loadArtists().map(artistKey)), saved = inLibrary(id), zoom = loadZoom();
+  const liked = new Set(loadArtists().map(artistKey)), saved = inLibrary(id), zoom = loadZoom(), { ready } = useOffline();
   useEffect(() => { document.title = tt.title + ' 타임테이블'; }, [tt.title]);
 
   // 누르는 순간의 값을 읽는다 (연달아 눌러도 앞의 것이 사라지지 않게)
@@ -83,7 +91,7 @@ function Viewer({ id, doc, token }: { id: string; doc: Doc; token: string | null
     setBusy(false);
   };
 
-  const picksList = <MyPicks tt={tt} chosen={chosen} colors={colors} readOnly={!!linked} onRemove={toggle} onClear={clear} onCopyLink={() => copy(linkTo({ id, picks: chosen.map(s => s.id) }), '내 선택 링크를 복사했습니다')} />;
+  const picksList = <MyPicks tt={tt} chosen={chosen} colors={colors} readOnly={!!linked} onRemove={toggle} onClear={clear} onPicture={() => openSheet('image', null, sheet !== null)} onCopyLink={() => copy(linkTo({ id, picks: chosen.map(s => s.id) }), '내 선택 링크를 복사했습니다')} />;
   const importRow = linked && <div className="row even"><button type="button" className="btn" onClick={() => go({ id }, { replace: true })}>내 것 보기</button><button type="button" className="btn primary" onClick={importPicks}>내 것으로 가져오기</button></div>;
   const picksTitle = linked ? '공유받은 선택' : '내 타임테이블';
   const more = (label: string, run: () => void, cls = '') => <li><button type="button" className={cls} onClick={run}>{label}</button></li>;
@@ -95,6 +103,7 @@ function Viewer({ id, doc, token }: { id: string; doc: Doc; token: string | null
       </AppBar>
       <div className="tools">
         <div className="seg" role="group" aria-label="시간표 크기">{([['fit', '한눈에'], ['big', '크게']] as const).map(([z, label]) => <button key={z} type="button" aria-pressed={zoom === z} onClick={() => saveZoom(z)}>{label}</button>)}</div>
+        {ready && saved && <span className="ready"><Icon name="check" size={12} />오프라인 준비 완료</span>}
         {tt.mapUrl && <Link to={{ id, view: 'map' }} className="map-btn"><Icon name="map" size={18} />약도</Link>}
       </div>
       <main className="wrap">
@@ -112,6 +121,7 @@ function Viewer({ id, doc, token }: { id: string; doc: Doc; token: string | null
       {sheet === 'more' && (
         <Sheet title="더보기">
           <ul className="menu">
+            {more('이미지로 저장', () => openSheet('image', null, true))}
             {more('행사 안내 (입장 시간, 부스)', () => openSheet('info', null, true))}
             {token && <>{more('제목·일정 수정', () => go({ id, view: 'edit' }, { replace: true }))}{more('공연 수정', () => go({ id, view: 'items' }, { replace: true }))}{more('수정용 링크 복사', copyEdit)}</>}
             {saved ? more('내 시간표에서 빼기', () => closeSheet(() => removeFromLibrary(id))) : more('내 시간표에 저장', () => closeSheet(save))}
@@ -119,6 +129,7 @@ function Viewer({ id, doc, token }: { id: string; doc: Doc; token: string | null
           </ul>
         </Sheet>
       )}
+      {sheet === 'image' && <PictureSheet tt={tt} slots={slots} picks={shown} colors={colors} />}
       {sheet === 'info' && <Sheet title="행사 안내"><Info tt={tt} /></Sheet>}
       {sheet === 'saved' && (
         <Sheet title="저장했습니다">

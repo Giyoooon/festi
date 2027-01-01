@@ -75,6 +75,7 @@ export function putLibrary(id: string, tt: Timetable) {
   if (id !== SAMPLE_ID) write('festi-doc:' + id, JSON.stringify(tt));
 }
 export function dropLibrary(id: string) {
+  setChecked(id, 0);
   write('festi-library', JSON.stringify(loadLibrary().filter(x => x.id !== id)));
   write('festi-doc:' + id, null);
 }
@@ -82,6 +83,16 @@ export function loadCached(id: string): Timetable | null {
   if (id === SAMPLE_ID) return SAMPLE;
   try { const s = read('festi-doc:' + id); return s ? parseTimetable(JSON.parse(s)) : null; } catch { return null; }
 }
+
+/** 서버에서 바뀐 내용을 마지막으로 확인한 때. 공연장에서 열 때마다 통신하지 않으려고 둔다 */
+const isTimes = (v: unknown): v is Record<string, number> => !!v && typeof v === 'object' && !Array.isArray(v);
+export const loadChecked = (id: string) => readJson('festi-checked', isTimes, {})[id] ?? 0;
+export function setChecked(id: string, at: number) {
+  const { [id]: _, ...rest } = readJson('festi-checked', isTimes, {});
+  write('festi-checked', JSON.stringify(at ? { ...rest, [id]: at } : rest));
+}
+/** 이 브라우저에 남겨 둘 만한 것이 있는가 */
+export const hasMine = () => read('festi-library') !== null || pickKeys().length > 0;
 
 // ───────────── 좋아하는 가수, 보기 설정 ─────────────
 export const loadArtists = () => readJson('festi-artists', isStrings, []);

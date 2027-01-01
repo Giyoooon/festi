@@ -190,6 +190,13 @@ html.locked .toast{bottom:auto;top:calc(12px + env(safe-area-inset-top))}
 .seg{display:flex;padding:3px;background:var(--panel);border-radius:var(--r-md)}
 .seg button{min-width:68px;height:36px;border-radius:var(--r-sm);text-align:center;font-size:14px;color:var(--muted)}
 .seg button[aria-pressed="true"]{background:var(--line);color:var(--text);font-weight:700}
+.seg.even{margin-bottom:12px}
+.seg.even button{flex:1}
+.ready{display:flex;align-items:center;gap:4px;margin:0 auto;font-size:12px;color:var(--muted);white-space:nowrap}
+.ready .icon{color:var(--green)}
+.picture{display:grid;place-items:center;height:min(52dvh,480px);margin-bottom:12px;background:var(--bg);border-radius:var(--r-lg);overflow:hidden}
+.picture img{display:block;max-width:100%;max-height:min(52dvh,480px);-webkit-touch-callout:default}
+.hint{padding-top:10px;font-size:13px;color:var(--muted)}
 .map-btn{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 14px 0 12px;background:var(--panel);border-radius:var(--r-md);color:var(--text);font-size:14px;font-weight:700;text-decoration:none}
 .tt{--axis:28px;--gap:3px;padding-right:8px}
 .heads,.grid{display:grid;grid-template-columns:var(--axis) repeat(var(--n),minmax(0,1fr));column-gap:var(--gap)}

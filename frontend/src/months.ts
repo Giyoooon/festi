@@ -27,8 +27,15 @@ function keep(month: string, part: Kept) {
     localStorage.setItem(PREFIX + month, JSON.stringify(next));
   } catch { /* 저장 공간이 없으면 메모리에만 */ }
 }
+/** 메인의 둘러보기 첫 쪽. 공개 목록과 같은 시간 동안 다시 묻지 않는다 */
+export interface Board { at: number; items: Listed[]; more: boolean }
+export function loadBoard(sort: string): Board | null { try { const b = JSON.parse(localStorage.getItem('festi-board:' + sort) ?? 'null'); return Array.isArray(b?.items) ? b : null; } catch { return null; } }
+export function keepBoard(sort: string, b: Board) { try { localStorage.setItem('festi-board:' + sort, JSON.stringify(b)); } catch { /* 다음에 새로 받는다 */ } }
+export const isFresh = (b: Board | null) => { const ago = b ? Date.now() - b.at : -1; return ago >= 0 && ago < FRESH.board; };
+
 /** 공개된 시간표를 바꾼 뒤에 부른다. 보여 줄 것은 남기고 다음에 열 때 새로 받는다 */
 export function expireMonths() {
+  for (const s of ['popular', 'recent'] as const) { const b = loadBoard(s); if (b) keepBoard(s, { ...b, at: 0 }); }
   for (const k of new Set([...memory.keys(), ...stored().map(k => k.slice(PREFIX.length))])) { const { board } = load(k); if (board) keep(k, { board: { ...board, at: 0 } }); }
 }
 /** 받아 둔 시간표에 나오는 공연 이름들 (가수를 고를 때 보여 준다) */

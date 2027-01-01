@@ -69,11 +69,15 @@ async function fetchDocs() {
   for (const { id } of loadLibrary()) if (!loadCached(id)) await getTimetable(id).then(r => cacheDoc(id, r.data), () => {});
 }
 
+const CHECK = 10 * 60_000;   // 휴대폰을 켤 때마다 통신하지 않게, 보낼 것이 없으면 이만큼 지나야 다시 묻는다
+let synced = 0;
+const glance = () => { const ago = Date.now() - synced; if (loadSync().dirty || ago < 0 || ago > CHECK) void sync(); };
+
 let running: Promise<boolean> | null = null, timer = 0;
 /** 서버와 맞춘다. 됐으면 true */
 export function sync(): Promise<boolean> {
   clearTimeout(timer);
-  return running ??= exchange().then(() => { void fetchDocs(); return !loadSync().dirty; }, e => { if (e instanceof ApiError && e.status === 401) expired(); return false; }).finally(() => { running = null; });
+  return running ??= exchange().then(() => { synced = Date.now(); void fetchDocs(); return !loadSync().dirty; }, e => { if (e instanceof ApiError && e.status === 401) expired(); return false; }).finally(() => { running = null; });
 }
 
 export async function logout() {
@@ -101,7 +105,7 @@ export function startAccount() {
     if (!s.dirty) saveSync({ ...s, dirty: true });
     clearTimeout(timer); timer = window.setTimeout(sync, 1000);
   });
-  document.addEventListener('visibilitychange', () => { void sync(); });   // 닫기 전에 저장하고, 다시 열면 받아 온다
-  addEventListener('online', () => { void sync(); });
+  document.addEventListener('visibilitychange', glance);   // 닫기 전에 저장하고, 다시 열면 받아 온다
+  addEventListener('online', glance);
   finishLogin().then(sync);
 }

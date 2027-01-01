@@ -60,3 +60,13 @@ export function minutesInto(date: string, now: Date): number {
   const [y, m, d] = date.split('-').map(Number);
   return Math.floor((now.getTime() - new Date(y, m - 1, d).getTime()) / 60_000);
 }
+
+/** prev 는 바로 앞에 고른 공연 */
+export function gapText(gap: Gap, prev: Slot): string {
+  switch (gap.kind) {
+    case 'clash': return `${gap.with === prev ? '' : gap.with.name + ' 공연과 '}${gap.min}분 겹침`;
+    case 'early': return `${gap.with.name} 공연이 끝나기 전에 시작합니다`;
+    case 'unknown': return '앞 공연 종료 시간이 원본에 없습니다';
+    case 'free': return `여유 ${gap.min}분${gap.moved ? ' · 스테이지 이동' : ''}`;
+  }
+}

@@ -8,7 +8,7 @@ import type { Page, Route } from './links';
 import { SAMPLE_ID } from './links';
 import { expireMonths } from './months';
 import { back, closeSheet, go, linkTo } from './router';
-import { dropLibrary, inLibrary, loadCached, loadPicks, putLibrary } from './storage';
+import { dropLibrary, inLibrary, loadCached, loadPicks, putLibrary, setChecked } from './storage';
 import { message, say } from './toast';
 
 const PATHS = {
@@ -86,7 +86,7 @@ export const Mini = ({ thumb }: { thumb: Thumb }) => (
 /** 내 시간표에 넣는다. 서버에는 저장한 사람 수만 알린다 */
 export async function saveToLibrary(id: string, known?: Parameters<typeof putLibrary>[1]) {
   putLibrary(id, known ?? loadCached(id) ?? (await getTimetable(id)).data);
-  if (id !== SAMPLE_ID) { countSave(id, true); expireMonths(); }
+  if (id !== SAMPLE_ID) { setChecked(id, Date.now()); countSave(id, true); expireMonths(); }
 }
 export function removeFromLibrary(id: string) {
   const tt = loadCached(id), at = loadPicks(id).length;
