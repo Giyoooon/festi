@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import type { Timetable } from '../../shared/timetable';
-import { gaps, gapText, type Slot } from './time';
+import { useNow } from './Grid';
+import { gaps, gapText, minutesInto, NO_END_MIN, type Slot } from './time';
 import { Icon, IconButton, vars } from './ui';
 
 /** "3개 · 겹침 1" */
@@ -18,7 +19,10 @@ interface Props {
 
 /** 고른 공연을 시간순으로. 휴대폰은 아래 창, 넓은 화면은 오른쪽 패널 안에 들어간다 */
 export function MyPicks({ tt, chosen, colors, readOnly, onRemove, onClear, onCopyLink, onPicture }: Props) {
-  const between = gaps(chosen);
+  const between = gaps(chosen), clock = useNow(), now = tt.date ? minutesInto(tt.date, clock) : -1;
+  // 행사가 통째로 끝난 뒤에는 어둡게 하지 않는다
+  const over = chosen.every(s => now >= (s.endMin ?? s.startMin + NO_END_MIN));
+  const state = (s: Slot) => (over || now < s.startMin ? '' : now < (s.endMin ?? s.startMin + NO_END_MIN) ? ' live' : ' past');
   if (!chosen.length) return <p className="state">{readOnly ? '이 링크에는 고른 공연이 없습니다.' : '시간표에서 가수를 누르면 여기에 시간순으로 담깁니다. 시간이 겹치면 표시해 드립니다.'}</p>;
   return (
     <>
@@ -28,9 +32,9 @@ export function MyPicks({ tt, chosen, colors, readOnly, onRemove, onClear, onCop
           return (
             <Fragment key={s.id}>
               {gap && <li className={'gap' + (bad ? ' bad' : '')}><i /><span>{bad && <Icon name="warning" size={14} />}{gapText(gap, chosen[n - 1])}</span></li>}
-              <li className="pick" style={vars({ '--c': colors.get(s.stageId)! })}>
+              <li className={'pick' + state(s)} style={vars({ '--c': colors.get(s.stageId)! })}>
                 <div className="when"><b>{s.start}</b><small>{s.end ?? '미표기'}</small></div>
-                <div className="card"><div><strong>{s.name}</strong><small>{[st.name, st.hall].filter(Boolean).join(' · ')}</small></div>
+                <div className="card"><div><strong>{state(s) === ' live' && <span className="sr">지금 </span>}{s.name}</strong><small>{[st.name, st.hall].filter(Boolean).join(' · ')}</small></div>
                   {!readOnly && <IconButton name="close" size={16} label={s.name + ' 빼기'} onClick={() => onRemove(s)} />}</div>
               </li>
             </Fragment>

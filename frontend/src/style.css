@@ -2,7 +2,7 @@
    형광색(--green, --pick, 스테이지 색)은 아이콘·테두리·단추·막대에만 쓰고 글자에는 쓰지 않는다 (사용자 결정: 눈이 아픔) */
 :root{
   color-scheme:dark;
-  --bg:#000; --panel:#141716; --line:#4a534f; --half:#2f3633; --text:#fff; --muted:#bcc6c0; --soft:#d6ddd9; --slot:#1c211f;
+  --bg:#000; --panel:#141716; --line:#4a534f; --half:#2f3633; --text:#fff; --muted:#bcc6c0; --soft:#d6ddd9; --slot:#1c211f; --raise:#232a27;
   --green:#2ff253; --pick:#ff3ea5; --on-color:#04100a; --danger:#ff8f9f; --red:#ff9089; --blue:#8fb8ff;
   --pick-tint:color-mix(in srgb,var(--pick) 20%,var(--panel));
   --r-xs:4px; --r-sm:6px; --r-md:8px; --r-lg:10px; --r-xl:14px;
@@ -16,6 +16,7 @@ html{-webkit-text-size-adjust:100%;scrollbar-gutter:stable}
 html.locked{overflow:hidden}
 body{background:var(--bg);color:var(--text);font-family:var(--body);font-size:15px;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+a,button,label{-webkit-tap-highlight-color:transparent}
 button:disabled{cursor:default;opacity:.5}
 a{color:inherit}
 h1,h2,h3,p,dl,dd{margin:0}
@@ -28,11 +29,15 @@ small{display:block;font-size:13px;color:var(--muted);line-height:1.4}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* ── 버튼·입력 ── */
-.btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 16px;min-height:40px;font-size:14px;color:inherit;text-decoration:none;text-align:center}
-.btn:hover:not(:disabled){border-color:var(--muted)}
+/* 누르면 바로 반응한다. 마우스를 올린 모양은 마우스가 있을 때만(휴대폰은 누른 뒤에 그대로 남는다) */
+.btn,.chip,.artist,.icon-btn,.map-btn,.hero,.add-card,.event-row,.item-row,.seg button{transition:transform .12s ease-out,background-color .12s ease-out}
+:is(.btn,.chip,.artist,.icon-btn,.map-btn):active:not(:disabled){transform:scale(.96)}
+:is(.hero,.add-card,.event-row,.item-row):active{transform:scale(.985)}
+.btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid transparent;background:var(--raise);border-radius:var(--r-sm);padding:6px 16px;min-height:40px;font-size:14px;color:inherit;text-decoration:none;text-align:center}
+@media (hover:hover){.btn:hover:not(:disabled){border-color:var(--muted)}.icon-btn:hover{background:var(--half)}}
 .btn.primary{background:var(--green);border-color:var(--green);color:var(--on-color);font-weight:700}
 .btn.danger{color:var(--danger)}
-.btn.clear{color:var(--muted)}
+.btn.clear{color:var(--muted);background:none}
 .btn.wide{width:100%}
 .btn.tall{min-height:48px;font-size:15px}
 .btn.grow{flex:1}
@@ -40,21 +45,20 @@ small{display:block;font-size:13px;color:var(--muted);line-height:1.4}
 .row.even>*{flex:1 1 0;min-width:0}
 .text-btn{color:var(--muted);font-size:14px;min-height:40px;padding:0 4px}
 .icon-btn{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:var(--r-sm)}
-.icon-btn:hover{background:var(--half)}
 input,select{min-width:0;width:100%;min-height:48px;padding:6px 16px;font:inherit;font-size:16px;font-weight:400;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md)}
 input::placeholder{color:var(--muted)}
 .row>input{flex:1;width:auto}
-.chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;border:1px solid var(--line);border-radius:20px;font-size:14px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;border:1px solid transparent;border-radius:20px;background:var(--raise);font-size:14px}
 .chip[aria-pressed="true"]{background:var(--text);border-color:var(--text);color:var(--on-color);font-weight:700}
 .chip i{width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 1px #0004}
-.chip.add{color:var(--muted);border-style:dashed}
-.artist{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 16px 6px 12px;border:1px solid var(--line);border-radius:20px;font-size:14px;font-weight:700}
+.chip.add{color:var(--muted);background:none;border:1px dashed var(--muted)}
+.artist{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 16px 6px 12px;border:1px solid transparent;background:var(--raise);border-radius:20px;font-size:14px;font-weight:700}
 .artist .icon{color:var(--muted)}
 .artist.on{border-color:var(--pick)}
 .artist.on .icon{color:var(--pick)}
 
 /* ── 로그인 안내 ── */
-.login-note{display:grid;gap:10px;justify-items:start;padding:18px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--panel)}
+.login-note{display:grid;gap:10px;justify-items:start;padding:18px;border-radius:var(--r-lg);background:var(--panel)}
 .login-note strong{font-size:16px}
 .login-note img{display:block;border-radius:var(--r-sm)}
 .account p{color:var(--muted);font-size:13px;margin-bottom:10px}
@@ -87,7 +91,7 @@ input::placeholder{color:var(--muted)}
 .mini{display:flex;gap:4px;width:64px;height:64px;padding:5px;background:var(--bg);border-radius:var(--r-md);flex:none}
 .mini span{position:relative;flex:1}
 .mini i{position:absolute;left:0;right:0;border-radius:1.5px;border-bottom:1px solid var(--bg)}
-.hero{display:grid;grid-template-columns:auto 1fr;gap:14px;padding:18px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-xl);color:inherit;text-decoration:none}
+.hero{display:grid;grid-template-columns:auto 1fr;gap:14px;padding:18px;background:var(--panel);border-radius:var(--r-xl);color:inherit;text-decoration:none}
 .hero .mini{width:88px;height:88px}
 .hero b{display:block;font-size:14px}
 .hero .dday{font-family:var(--display);font-size:22px;line-height:1.2}
@@ -160,8 +164,8 @@ p.liked{padding:6px 0 10px}
 /* ── 아래에서 올라오는 창 ── */
 .scrim{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:color-mix(in srgb,var(--bg) 70%,transparent)}
 .scrim.center{align-items:center;padding:28px}
-.sheet{width:100%;max-width:640px;max-height:85dvh;overflow:auto;overscroll-behavior:contain;padding:0 16px calc(16px + var(--safe));background:var(--panel);border-radius:var(--r-xl) var(--r-xl) 0 0;box-shadow:0 -8px 24px #000c;animation:rise .18s ease-out}
-@keyframes rise{from{transform:translateY(24px);opacity:0}}
+.sheet{width:100%;max-width:640px;max-height:85dvh;overflow:auto;overscroll-behavior:contain;padding:0 16px calc(16px + var(--safe));background:var(--panel);border-radius:var(--r-xl) var(--r-xl) 0 0;box-shadow:0 -8px 24px #000c;animation:rise .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes rise{from{transform:translateY(48px);opacity:0}}
 .sheet-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:8px;margin:0 -8px 4px 0;padding-top:14px;background:var(--panel)}
 .sheet-head::before{content:"";position:absolute;top:8px;left:50%;width:36px;height:4px;margin-left:-22px;border-radius:2px;background:var(--line)}
 .sheet-head h2{min-width:0;font-size:18px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -217,15 +221,21 @@ html.locked .toast{bottom:auto;top:calc(12px + env(safe-area-inset-top))}
 .axis i{display:none;font-style:normal}
 .axis .mid{color:var(--text);font-weight:700}
 .line{position:absolute;left:var(--axis);right:0;height:1px;background:var(--half)}
-.now-line{position:absolute;left:0;right:0;height:2px;margin-top:-1px;z-index:3;background:color-mix(in srgb,var(--pick) 55%,transparent);pointer-events:none}
-.now-line>span{position:absolute;left:0;top:50%;transform:translateY(-50%);padding:2px;border-radius:var(--r-xs);background:var(--pick);color:var(--on-color);font-family:var(--display);font-size:11px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.now-line{position:absolute;left:0;right:0;height:2px;margin-top:-1px;background:var(--pick);pointer-events:none}
+.now-line>span{z-index:3;position:absolute;left:0;top:50%;transform:translateY(-50%);padding:2px;border-radius:var(--r-xs);background:var(--pick);color:var(--on-color);font-family:var(--display);font-size:11px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
 .mark{position:absolute;left:0;right:0;transform:translateY(-50%);font-family:var(--display);font-size:11px;font-weight:700;line-height:1.2;text-align:center;padding:2px;border:1px solid var(--c);border-radius:var(--r-xs);background:var(--bg)}
 .mark.event{border-color:var(--pick)}
-.slot{position:absolute;left:0;right:0;margin-top:1px;overflow:hidden;color:var(--text);background:var(--slot);box-shadow:inset 3px 0 0 var(--c);transition:background .12s}   /* 햇빛 아래와 어두운 실내 모두에서 읽히게: 고르지 않은 것은 무채색, 고른 것만 색으로 꽉 채우고 흰 테두리 */
+.slot{position:absolute;left:0;right:0;margin-top:1px;overflow:hidden;color:var(--text);background:var(--slot);box-shadow:inset 3px 0 0 var(--c);transition:background-color .12s}
+.slot:active:not([aria-disabled="true"]){filter:brightness(1.35)}   /* 햇빛 아래와 어두운 실내 모두에서 읽히게: 고르지 않은 것은 무채색, 고른 것만 색으로 꽉 채우고 흰 테두리 */
 .slot b{display:block;font-weight:700;line-height:1.2}
 .slot b .icon{display:inline-block;color:var(--pick);margin-right:2px;vertical-align:-1px}
+/* 지금 막대는 글자를 덮지 않게 칸의 바탕으로 그린다(--at: 진행한 정도). 끝난 공연은 어둡게 두되 글자는 읽히게 */
+.slot.live{background-image:linear-gradient(var(--pick),var(--pick));background-size:100% 2px;background-repeat:no-repeat;background-position:0 var(--at)}
+.slot.past{color:#a5afaa;background-color:color-mix(in srgb,var(--slot) 55%,var(--bg));box-shadow:inset 3px 0 0 color-mix(in srgb,var(--c) 50%,var(--bg))}
+.slot.past>i{color:inherit}
 .slot>i{display:block;font-style:normal;font-family:var(--display);font-weight:500;line-height:1.2;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
-.slot[aria-pressed="true"]{color:#000;background:var(--c);box-shadow:0 0 0 1.5px #fff;z-index:2}
+.slot[aria-pressed="true"]{color:#000;background-color:var(--c);box-shadow:0 0 0 1.5px #fff;z-index:2}
+.slot.past[aria-pressed="true"]{color:#c9d2cd;background-color:color-mix(in srgb,var(--c) 24%,var(--bg));box-shadow:0 0 0 1.5px color-mix(in srgb,var(--c) 70%,var(--bg))}
 .slot[aria-pressed="true"]>i{color:inherit}
 .slot[aria-pressed="true"] b .icon{color:inherit}
 .slot>.icon{position:absolute;right:5px;bottom:5px}
@@ -291,11 +301,17 @@ html.locked .toast{bottom:auto;top:calc(12px + env(safe-area-inset-top))}
 .when{width:52px;flex:none;text-align:right;font-family:var(--display);font-variant-numeric:tabular-nums}
 .when b{display:block;font-size:18px;line-height:1.1}
 .when small{font-size:12px}
-.card{flex:1;min-width:0;display:flex;align-items:center;margin:6px 0;padding:10px 4px 10px 14px;border-radius:var(--r-lg);background:color-mix(in srgb,var(--c) 22%,var(--panel))}
+.card{flex:1;min-width:0;display:flex;align-items:center;margin:6px 0;padding:10px 4px 10px 18px;overflow:hidden;border-radius:var(--r-lg);background:var(--raise);box-shadow:inset 5px 0 0 var(--c)}   /* 시간표의 칸과 같은 모양: 무채색 + 왼쪽 스테이지 색 */
 .card>div{flex:1;min-width:0;min-height:40px;display:flex;flex-direction:column;justify-content:center}
 .card strong{font-size:16px;line-height:1.25}
 .card small{font-size:12px;font-weight:500}
 .card .icon-btn{color:var(--muted)}
+/* 지금 보고 있을 공연만 색으로 채운다. 끝난 공연은 어둡게 */
+.pick.live .card{background:var(--c);color:#000;box-shadow:0 0 0 1.5px #fff}
+.pick.live :is(small,.icon-btn){color:inherit}
+.pick.live .when small{color:var(--muted)}
+.pick.past :is(strong,b,small){color:#a5afaa}
+.pick.past .card{background:var(--slot);box-shadow:inset 5px 0 0 color-mix(in srgb,var(--c) 50%,var(--bg))}
 .gap{display:flex;align-items:center;gap:14px;font-size:13px;color:var(--muted)}
 .gap>i{width:52px;height:20px;flex:none;background:linear-gradient(var(--line),var(--line)) center/2px 100% no-repeat}
 .gap>span{display:flex;align-items:center;gap:4px}
