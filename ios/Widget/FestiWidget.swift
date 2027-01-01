@@ -34,8 +34,8 @@ struct NowWidget: Widget {
 }
 struct StagesWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "stages", provider: Provider()) { e in StagesView(show: e.show, now: e.date).containerBackground(.clear, for: .widget).widgetURL(link(e.show)) }
-            .configurationDisplayName("스테이지별 지금").description("스테이지마다 지금 공연, 쉬는 중이면 다음 공연").supportedFamilies([.accessoryRectangular])
+        StaticConfiguration(kind: "stages", provider: Provider()) { e in StripView(show: e.show, now: e.date).containerBackground(.clear, for: .widget).widgetURL(link(e.show)) }
+            .configurationDisplayName("지금 시간대").description("지금부터 한 시간 반을 스테이지별로. 고른 공연은 진하게").supportedFamilies([.accessoryRectangular])
     }
 }
 struct BoardWidget: Widget {

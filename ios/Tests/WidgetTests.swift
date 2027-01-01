@@ -25,6 +25,14 @@ final class WidgetTests: XCTestCase {
         XCTAssertNil(s.rows(27 * 60)[0].slot)
         XCTAssertEqual(s.rows(24 * 60 + 5, limit: 2).map(\.label), ["STATION", "WHITEMOON"])
     }
+    func testInitials() throws {
+        func initials(_ names: [String]) throws -> [String] {
+            let tt = Timetable(title: "", date: "2026-12-31", dayStartHour: 6, stages: names.map { Stage(id: $0, name: $0, hall: nil) }, items: [Item(id: "a", stageId: names[0], name: "a", start: "12:00", end: nil)])
+            return try XCTUnwrap(Show(Event(id: "a", picks: [], colors: [:], tt: tt))).initials
+        }
+        XCTAssertEqual(try show().initials, ["S", "V", "W", "C"])
+        XCTAssertEqual(try initials(["STAGE A", "STAGE B"]), ["A", "B"]); XCTAssertEqual(try initials(["Sun", "Sky"]), ["SU", "SK"]); XCTAssertEqual(try initials(["Main", "Main"]), ["1", "2"])
+    }
     func testWindow() throws {
         let s = try show(), m = 24 * 60 + 5
         XCTAssertEqual(s.window(m, hours: 3), (23 * 60 + 30)..<(26 * 60 + 30))
@@ -40,7 +48,7 @@ final class WidgetTests: XCTestCase {
         let s = try show(), at = { (m: Int) in s.date(m) }
         let lock = CGSize(width: 172, height: 76), big = CGSize(width: 364, height: 382)
         for (name, m) in [("before", 19 * 60), ("now", 24 * 60 + 5), ("last", 25 * 60 + 10), ("over", 28 * 60), ("dday", -3 * 1440)] { shot("lock-" + name, LockView(show: s, now: at(m)).foregroundStyle(.white), lock) }
-        for (name, m) in [("before", 13 * 60), ("now", 24 * 60 + 5), ("late", 27 * 60 + 20), ("over", 29 * 60)] { shot("stages-" + name, StagesView(show: s, now: at(m)).foregroundStyle(.white), lock) }
+        for (name, m) in [("before", 13 * 60), ("now", 24 * 60 + 5), ("evening", 20 * 60 + 5), ("start", 23 * 60 + 25), ("late", 26 * 60 + 30), ("over", 29 * 60)] { shot("locks-" + name, StripView(show: s, now: at(m)).foregroundStyle(.white), lock) }
         let mid = CGSize(width: 364, height: 170)
         for (name, m) in [("now", 24 * 60 + 5), ("evening", 20 * 60 + 5), ("early", 15 * 60), ("late", 27 * 60 + 20), ("dday", -1440)] {
             shot("window-" + name, WindowView(show: s, now: at(m)).padding(12), big)

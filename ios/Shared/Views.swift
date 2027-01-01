@@ -35,32 +35,6 @@ struct LockView: View {
     }
 }
 
-/// 잠금화면 네모: 스테이지마다 한 줄. 진행 중이면 이름과 ~끝 시간, 쉬는 중이면 흐리게 다음 공연과 시작 시간. 고른 공연은 ✓
-struct StagesView: View {
-    let show: Show?, now: Date
-    var body: some View {
-        if let show {
-            let rows = show.rows(show.minute(now)), playing = rows.contains(where: \.live), size: CGFloat = rows.count > 3 ? 12.5 : 14
-            if rows.allSatisfy({ $0.slot == nil }) { LockView(show: show, now: now) } else {
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(rows) { r in
-                        HStack(spacing: 4) {
-                            Text(r.label).font(.system(size: 8.5, weight: .semibold).width(.condensed)).lineLimit(1).minimumScaleFactor(0.6).frame(width: 42, alignment: .leading).opacity(0.75)
-                            if let s = r.slot {
-                                if s.picked { Image(systemName: "checkmark").font(.system(size: 9, weight: .black)) }
-                                Text(s.name).font(.system(size: size, weight: s.picked ? .heavy : .semibold).width(s.name.count > 11 ? .condensed : .standard)).lineLimit(1).minimumScaleFactor(0.65)
-                                Spacer(minLength: 0)
-                                Text(r.live ? s.end.map { "~" + $0 } ?? "진행 중" : s.start).font(.system(size: 11.5, weight: .semibold)).monospacedDigit().fixedSize()
-                            } else { Text("끝").font(.system(size: size, weight: .semibold)); Spacer(minLength: 0) }
-                        }
-                        .opacity(r.live || !playing ? 1 : 0.6).frame(maxHeight: .infinity)
-                    }
-                }
-            }
-        } else { LockView(show: nil, now: now) }
-    }
-}
-
 struct Bar: View {
     let part: Double
     var body: some View {

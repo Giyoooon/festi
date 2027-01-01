@@ -43,14 +43,21 @@ struct Piece: View {
         .overlay { if s.picked { shape.strokeBorder(past ? color.opacity(0.7) : .white, lineWidth: 1.5) } }
         .widgetAccentable(s.picked)
     }
+    func name(_ text: String, _ size: CGFloat, _ lines: Int) -> some View {
+        (s.picked ? Text(Image(systemName: "checkmark")).font(.system(size: 9, weight: .black)) + Text(" " + text) : Text(text))
+            .font(.system(size: size, weight: s.picked ? .heavy : .bold).width(text.count > 9 || size < 13 ? .condensed : .standard)).lineLimit(lines).minimumScaleFactor(0.6)
+    }
     @ViewBuilder func label(room: CGFloat) -> some View {
         let w = across ? room : size.width, h = across ? size.height : room
         if h >= 12 && w >= 26 {
             VStack(alignment: .leading, spacing: 0) {
-                (s.picked ? Text(Image(systemName: "checkmark")).font(.system(size: 9, weight: .black)) + Text(" " + s.name) : Text(s.name))
-                    .font(.system(size: 13, weight: s.picked ? .heavy : .bold).width(s.name.count > 9 ? .condensed : .standard))
-                    .lineLimit(!across && h >= 50 ? 2 : 1).minimumScaleFactor(0.75)
-                if h >= 27 && w >= 58 { Text(s.time).font(.system(size: 11, weight: .semibold).width(.condensed)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.85) }
+                let spaced = s.name.contains(" "), timed = h >= 27 && w >= 58
+                if !across && h >= 50 && !spaced && s.name.count > 5 && s.name.utf8.count > s.name.count {
+                    // 띄어쓰기 없는 긴 한글 이름은 한 줄에 안 들어가면 가운데서 나눈다
+                    let half = (s.name.count + 1) / 2
+                    ViewThatFits(in: .horizontal) { name(s.name, 13, 1); name(s.name.prefix(half) + "\n" + s.name.dropFirst(half), 13, 2) }
+                } else { name(s.name, across && !timed ? 11.5 : 13, spaced && (across ? !timed && h >= 27 : h >= 50) ? 2 : 1) }
+                if timed { Text(s.time).font(.system(size: 11, weight: .semibold).width(.condensed)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.85) }
             }
             .padding(.leading, s.picked ? 5 : 7).padding(.trailing, 2).padding(.vertical, across ? 0 : h < 20 ? 0 : 3)
             .frame(width: w, height: h, alignment: across || h < 20 ? .leading : .topLeading)
