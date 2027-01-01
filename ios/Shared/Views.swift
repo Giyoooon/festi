@@ -61,7 +61,7 @@ struct BoardView: View {
     func board(_ show: Show) -> some View {
         let m = show.minute(now), span = CGFloat(show.last - show.first)
         return GeometryReader { g in
-            let axis: CGFloat = 20, head: CGFloat = 16, gap: CGFloat = 2, n = CGFloat(show.stages.count)
+            let axis: CGFloat = 24, head: CGFloat = 16, gap: CGFloat = 2, n = CGFloat(show.stages.count)
             let col = (g.size.width - axis - gap * (n - 1)) / n, tall = g.size.height - head - 4
             let y = { (v: Int) -> CGFloat in head + CGFloat(v - show.first) / span * tall }
             ZStack(alignment: .topLeading) {
@@ -77,21 +77,20 @@ struct BoardView: View {
                 }
                 ForEach(show.slots) { s in
                     if let i = show.stages.firstIndex(where: { $0.id == s.stageId }) {
-                        let h = max(6, y(s.drawnEnd) - y(s.startMin) - 1), color = Color(hex: s.color)
+                        let h = max(6, y(s.drawnEnd) - y(s.startMin) - 1), color = Color(hex: s.color), past = m >= s.drawnEnd && m < show.last   // 끝난 공연은 어둡게, 글자는 읽히게
                         HStack(spacing: 0) {
-                            if !s.picked { color.frame(width: 2) }
-                            Text(s.name).font(.system(size: min(10, h * 0.78), weight: .bold)).foregroundStyle(s.picked ? Color.black : .white).lineLimit(1).minimumScaleFactor(0.65).padding(.leading, 3)
+                            if !s.picked { color.opacity(past ? 0.5 : 1).frame(width: 2) }
+                            Text(s.name).font(.system(size: min(10, h * 0.78), weight: .bold)).foregroundStyle(past ? Color(hex: "#98a29d") : s.picked ? .black : .white).lineLimit(h >= 20 ? 2 : 1).minimumScaleFactor(0.65).padding(.leading, 3).padding(.trailing, 2)
                             Spacer(minLength: 0)
                         }
-                        .frame(width: col, height: h).background(s.picked ? color : .slot).clipShape(RoundedRectangle(cornerRadius: 2.5))
-                        .overlay { if s.picked { RoundedRectangle(cornerRadius: 2.5).stroke(.white, lineWidth: 1) } }
-                        .opacity(m >= s.drawnEnd && m < show.last ? 0.45 : 1)   // 끝난 공연은 흐리게
+                        .frame(width: col, height: h).background { Color.black; if s.picked { color.opacity(past ? 0.22 : 1) } else { Color.slot.opacity(past ? 0.6 : 1) } }.clipShape(RoundedRectangle(cornerRadius: 2.5))
+                        .overlay { if s.picked { RoundedRectangle(cornerRadius: 2.5).stroke(past ? color.opacity(0.6) : .white, lineWidth: 1) } }
                         .offset(x: axis + CGFloat(i) * (col + gap), y: y(s.startMin) + 0.5)
                     }
                 }
                 if m >= show.first && m <= show.last {
-                    Rectangle().fill(Color.pick).frame(width: g.size.width, height: 1.5).offset(y: y(m) - 0.75)
-                    Text(clock(m)).font(.system(size: 9, weight: .heavy)).monospacedDigit().foregroundStyle(.black).padding(.horizontal, 2).background(Color.pick, in: RoundedRectangle(cornerRadius: 2)).offset(y: y(m) - 6)
+                    Rectangle().fill(Color.pick.opacity(0.75)).frame(width: g.size.width, height: 1.5).offset(y: y(m) - 0.75)
+                    Text(clock(m)).font(.system(size: 8, weight: .heavy)).tracking(-0.3).foregroundStyle(.black).lineLimit(1).minimumScaleFactor(0.8).frame(width: axis - 1, height: 12).background(Color.pick, in: RoundedRectangle(cornerRadius: 2)).offset(y: y(m) - 6)
                 }
             }
         }
