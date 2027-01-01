@@ -1,0 +1,13 @@
+Test Case '-[FestiTests.WidgetTests testInitials]' started.
+Test Case '-[FestiTests.WidgetTests testInitials]' passed (0.022 seconds).
+Test Case '-[FestiTests.WidgetTests testMoments]' started.
+Test Case '-[FestiTests.WidgetTests testMoments]' passed (0.005 seconds).
+Test Case '-[FestiTests.WidgetTests testNowAndNext]' started.
+Test Case '-[FestiTests.WidgetTests testNowAndNext]' passed (0.004 seconds).
+Test Case '-[FestiTests.WidgetTests testPictures]' started.
+Test Case '-[FestiTests.WidgetTests testPictures]' passed (3.675 seconds).
+Test Case '-[FestiTests.WidgetTests testStageRows]' started.
+Test Case '-[FestiTests.WidgetTests testStageRows]' passed (0.002 seconds).
+Test Case '-[FestiTests.WidgetTests testWindow]' started.
+Test Case '-[FestiTests.WidgetTests testWindow]' passed (0.001 seconds).
+** TEST SUCCEEDED **
