@@ -105,6 +105,12 @@ function dayColors() {
     }
   }
 }
+/** 햇빛 아래와 어두운 실내에서 읽히게 대비를 올린 값 (style.css :root 와 같게). 고르지 않은 공연 칸은 스테이지 색을 섞지 않은 무채색 */
+function contrast() {
+  const values = { 'color/bg': '000000', 'color/line': '4a534f', 'color/line-half': '2f3633', 'color/text': 'ffffff', 'color/text-muted': 'bcc6c0', 'color/text-soft': 'd6ddd9' };
+  for (const name of Object.keys(V)) if (name.startsWith('stage-tint/')) values[name] = '1c211f';
+  for (const [name, hex] of Object.entries(values)) if (V[name]) V[name].setValueForMode(CO.modes[0].modeId, { r: parseInt(hex.slice(0, 2), 16) / 255, g: parseInt(hex.slice(2, 4), 16) / 255, b: parseInt(hex.slice(4), 16) / 255 });
+}
 function calmVariables() {
   for (const name of Object.keys(V)) {
     if (!(name === 'color/action' || name === 'color/pick' || name.startsWith('stage/'))) continue;
@@ -336,7 +342,7 @@ async function main() {
   }
   step = '전에 만든 것 지우기';
   for (const p of [screens, parts]) for (const n of [...p.children]) if (n.getPluginData(TAG)) n.remove();
-  step = '글자색'; CO = await figma.variables.getVariableCollectionByIdAsync(V['color/text'].variableCollectionId); dayColors(); calmVariables(); let changed = calm(parts); changed += calm(screens);
+  step = '글자색'; CO = await figma.variables.getVariableCollectionByIdAsync(V['color/text'].variableCollectionId); dayColors(); contrast(); calmVariables(); let changed = calm(parts); changed += calm(screens);
   step = '여백'; spacing(); await likedLine();
   step = '캘린더 칸'; N.Cell = await calendarCell(parts);
   step = '로고'; logos(parts, N.Cell.x, N.Cell.y + N.Cell.height + 60);

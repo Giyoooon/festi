@@ -8,12 +8,17 @@ import { gaps, gapText, gridRange, NO_END_MIN, type Slot } from './time';
 /** lock: 고른 공연만 담은 잠금화면, lockAll: 시간표 전체를 담은 잠금화면, full: 사진첩에서 확대해 볼 큰 그림 */
 export type PictureKind = 'lock' | 'lockAll' | 'full';
 export type LockPlace = 'up' | 'mid' | 'down';
-const BG = '#0b0d0c', TEXT = '#f4f7f5', MUTED = '#aab4ae', HALF = '#222725', PICK = '#ff3ea5', ON = '#04100a';
+const BG = '#000', TEXT = '#fff', MUTED = '#bcc6c0', HALF = '#2f3633', PICK = '#ff3ea5', ON = '#000', SLOT = '#1c211f';   // style.css 의 :root 와 같게
 const BODY = '"IBM Plex Sans KR",system-ui,-apple-system,"Malgun Gothic",sans-serif', DISPLAY = '"Chakra Petch",' + BODY;
 type Ctx = CanvasRenderingContext2D;
 
 const mix = (c: string, k: number) => { const n = (i: number) => parseInt(c.slice(i, i + 2), 16), p = [0x14, 0x17, 0x16]; return `rgb(${p.map((b, i) => Math.round(n(1 + i * 2) * k + b * (1 - k))).join()})`; };
 function box(c: Ctx, x: number, y: number, w: number, h: number, r: number, fill: string) { c.fillStyle = fill; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); }
+/** 공연 한 칸. 고르지 않은 것은 무채색에 왼쪽 색 막대, 고른 것은 색으로 꽉 채우고 흰 테두리 (앱의 .slot 과 같다) */
+function cell(c: Ctx, x: number, y: number, w: number, h: number, r: number, color: string, on: boolean, unit: number) {
+  if (on) { box(c, x - 1.6 * unit, y - 1.6 * unit, w + 3.2 * unit, h + 3.2 * unit, r + 1.6 * unit, '#fff'); box(c, x, y, w, h, r, color); return; }
+  c.save(); box(c, x, y, w, h, r, SLOT); c.clip(); c.fillStyle = color; c.fillRect(x, y, 3 * unit, h); c.restore();
+}
 /** 폭에 맞춰 줄을 나눈다. 낱말 사이에서 먼저 나누고, 넘치면 마지막 줄 끝을 … 로 */
 export function wrap(width: (s: string) => number, text: string, max: number, lines: number): string[] {
   const out: string[] = [];
@@ -114,15 +119,15 @@ function drawLockAll(c: Ctx, w: number, h: number, tt: Timetable, slots: Slot[],
     for (const s of slots) {
       if (s.stageId !== st.id) continue;
       const y = at(s.startMin) + 0.6 * k, sh = at(s.endMin ?? s.startMin + NO_END_MIN) - y - 0.6 * k, on = picks.has(s.id);
-      box(c, x, y, col, sh, Math.min(3 * k, sh / 3), on ? color : mix(color, 0.24));
-      const max = col - 7 * k, name = halved(s.name), set = (size: number, n: number) => { f = size; c.font = `700 ${f}px ${BODY}`; t = lines(c, name, max, n); };
+      cell(c, x, y, col, sh, Math.min(3 * k, sh / 3), color, on, k);
+      const max = col - 8.5 * k, name = halved(s.name), set = (size: number, n: number) => { f = size; c.font = `700 ${f}px ${BODY}`; t = lines(c, name, max, n); };
       let f = 0, t: string[] = [];
       c.fillStyle = on ? ON : TEXT;
       // 한 줄에 안 들어가면 두 줄로, 칸이 낮아 두 줄이 안 되면 글자를 조금 줄인다
       set(Math.min(10.5 * k, sh * 0.8), 1);
       if (t[0]?.endsWith('…') && sh >= 18.5 * k) set(Math.min(10.5 * k, sh * 0.48), 2);
       else for (const least = f * 0.78; t[0]?.endsWith('…') && f > least; ) set(f - 0.4 * k, 1);
-      t.forEach((v, l) => c.fillText(v, x + 4 * k, y + sh / 2 + (l - (t.length - 1) / 2) * f * 1.02));
+      t.forEach((v, l) => c.fillText(v, x + 6 * k, y + sh / 2 + (l - (t.length - 1) / 2) * f * 1.02));
     }
   });
 }
@@ -147,13 +152,13 @@ function drawFull(c: Ctx, h: number, tt: Timetable, slots: Slot[], picks: Readon
     for (const s of slots) {
       if (s.stageId !== st.id) continue;
       const y = at(s.startMin) + 2, sh = at(s.endMin ?? s.startMin + NO_END_MIN) - y - 2, on = picks.has(s.id);
-      c.save();
-      box(c, x, y, col, sh, 10, on ? color : mix(color, 0.22)); c.clip();
+      cell(c, x, y, col, sh, 10, color, on, 2.4);
+      c.save(); c.beginPath(); c.rect(x, y, col, sh); c.clip();
       c.fillStyle = on ? ON : TEXT; c.font = `700 ${small}px ${BODY}`;
-      const room = sh - 12, n = Math.max(1, Math.min(2, Math.floor((room - small) / (small * 1.15)))), t = lines(c, halved(s.name), col - 16, n), time = room >= (t.length + 1) * small * 1.12;
+      const room = sh - 12, n = Math.max(1, Math.min(2, Math.floor((room - small) / (small * 1.15)))), t = lines(c, halved(s.name), col - 22, n), time = room >= (t.length + 1) * small * 1.12;
       const top = time ? y + 8 + small / 2 : y + sh / 2 - (t.length - 1) * small * 0.575;
-      t.forEach((v, l) => c.fillText(v, x + 9, top + l * small * 1.15));
-      if (time) { c.fillStyle = on ? ON : MUTED; c.font = `500 ${small * 0.86}px ${DISPLAY}`; c.fillText(lines(c, `${s.start}–${s.end ?? ''}`, col - 14, 1)[0], x + 9, top + t.length * small * 1.15); }
+      t.forEach((v, l) => c.fillText(v, x + 15, top + l * small * 1.15));
+      if (time) { c.fillStyle = on ? ON : MUTED; c.font = `500 ${small * 0.86}px ${DISPLAY}`; c.fillText(lines(c, `${s.start}–${s.end ?? ''}`, col - 20, 1)[0], x + 15, top + t.length * small * 1.15); }
       if (on && room >= (t.length + 1.9) * small) { c.strokeStyle = ON; c.lineWidth = 3.4; c.lineCap = c.lineJoin = 'round'; c.translate(x + col - 36, y + sh - 34); c.stroke(new Path2D('M4.5 12.5L10 18L19.5 6.5')); }
       c.restore();
     }

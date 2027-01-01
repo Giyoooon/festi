@@ -7,11 +7,11 @@ import type { Slot } from './time';
 import { message, say } from './toast';
 import { Sheet } from './ui';
 
-const KINDS = [['lock', '잠금 · 내 공연'], ['lockAll', '잠금 · 전체'], ['full', '확대용']] as const;
+const KINDS = [['lockAll', '잠금 · 전체'], ['lock', '잠금 · 내 공연'], ['full', '확대용']] as const;
 
 /** 시간표를 사진첩에 남긴다. 잠금화면용 둘은 시계 자리를 비우고, 확대용은 사진첩에서 크게 본다 */
 export function PictureSheet({ tt, slots, picks, colors }: { tt: Timetable; slots: Slot[]; picks: ReadonlySet<string>; colors: Map<string, string> }) {
-  const some = slots.some(s => picks.has(s.id)), [kind, setKind] = useState<PictureKind>(some ? 'lock' : 'lockAll');
+  const some = slots.some(s => picks.has(s.id)), [kind, setKind] = useState<PictureKind>('lockAll');
   const [made, setMade] = useState<{ url: string; file: File } | null>(null), [error, setError] = useState<string | null>(null);
   const key = [...picks].join(), place = loadPlace();
   useEffect(() => {
