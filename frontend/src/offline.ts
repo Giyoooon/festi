@@ -1,5 +1,6 @@
 // 인터넷 없이 열리는 준비 (sw.js 등록), 홈 화면에 추가
 import { useSyncExternalStore } from 'react';
+import { isNative } from './native';
 import { hasMine } from './storage';
 import { say } from './toast';
 
@@ -15,7 +16,7 @@ export const useOffline = () => useSyncExternalStore(f => { listeners.add(f); re
   if (current.ready !== ready || current.canInstall !== !!prompt) current = { ready, canInstall: !!prompt };
   return current;
 });
-export const installed = () => matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
+export const installed = () => isNative() || matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
 export const isIos = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.userAgent.includes('Mac OS') && navigator.maxTouchPoints > 1);
 export const isAndroid = () => /Android/.test(navigator.userAgent);
 export async function install() { const p = prompt; prompt = null; changed(); await p?.prompt(); }

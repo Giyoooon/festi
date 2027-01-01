@@ -1,0 +1,39 @@
+import SwiftUI
+import XCTest
+@testable import Festi
+
+final class WidgetTests: XCTestCase {
+    func show(_ picks: [String] = ["s1-1930", "s1-2200", "s1-2320", "s1-0050"]) throws -> Show {
+        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "countdown-2026", withExtension: "json"))
+        let tt = try JSONDecoder().decode(Timetable.self, from: Data(contentsOf: url))
+        let colors = ["#19d9f5", "#ff6a2f", "#eef1ef", "#2ff551"]
+        return try XCTUnwrap(Show(Event(id: "countdown-2026", picks: picks, colors: Dictionary(uniqueKeysWithValues: zip(tt.stages.map(\.id), colors)), tt: tt)))
+    }
+    func testNowAndNext() throws {
+        let s = try show()
+        XCTAssertNil(s.current(19 * 60)); XCTAssertEqual(s.next(19 * 60)?.start, "19:30")
+        let m = 24 * 60 + 5   // 자정을 넘긴 00:05
+        XCTAssertEqual(s.current(m)?.start, "23:20"); XCTAssertEqual(s.next(m)?.start, "00:50")
+        XCTAssertNil(s.current(24 * 60 + 20)); XCTAssertNil(s.next(27 * 60))
+        XCTAssertEqual(s.minute(s.date(m)), m)
+    }
+    func testMoments() throws {
+        let s = try show(), t = s.moments(from: s.date(23 * 60 + 2))
+        XCTAssertEqual(t[1], s.date(23 * 60 + 5)); XCTAssertEqual(t.last, s.date(s.last))
+        XCTAssertEqual(s.moments(from: s.date(s.last + 1)).count, 1)
+    }
+    @MainActor func testPictures() throws {
+        let s = try show(), at = { (m: Int) in s.date(m) }
+        let lock = CGSize(width: 172, height: 76), big = CGSize(width: 364, height: 382)
+        for (name, m) in [("before", 19 * 60), ("now", 24 * 60 + 5), ("last", 25 * 60 + 10), ("over", 28 * 60), ("dday", -3 * 1440)] { shot("lock-" + name, LockView(show: s, now: at(m)).foregroundStyle(.white), lock) }
+        shot("lock-none", LockView(show: nil, now: .now).foregroundStyle(.white), lock)
+        shot("lock-nopick", LockView(show: try show([]), now: at(1200)).foregroundStyle(.white), lock)
+        for (name, m) in [("now", 24 * 60 + 5), ("dday", -1440)] { shot("board-" + name, BoardView(show: s, now: at(m)).padding(12), big) }
+    }
+    @MainActor func shot(_ name: String, _ v: some View, _ size: CGSize) {
+        let r = ImageRenderer(content: v.frame(width: size.width, height: size.height).background(.black).environment(\.colorScheme, .dark)); r.scale = 3
+        guard let png = r.uiImage?.pngData() else { return XCTFail(name) }
+        let a = XCTAttachment(data: png, uniformTypeIdentifier: "public.png"); a.name = name; a.lifetime = .keepAlways; add(a)
+        try? png.write(to: URL(fileURLWithPath: "/tmp/festi-shots/\(name).png"))
+    }
+}

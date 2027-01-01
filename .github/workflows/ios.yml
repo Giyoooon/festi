@@ -1,0 +1,54 @@
+# 아이폰 앱과 위젯을 맥 서버에서 빌드·테스트한다. 서명하지 않은 설치 파일과 위젯 그림을 ios-build 브랜치에 둔다 (사이트 배포와 무관)
+name: iOS
+
+on:
+  push:
+    branches: [ios-widget]
+    paths: [ios/**, .github/workflows/ios.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # ios-build 브랜치에만 쓴다
+
+concurrency:
+  group: ios
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    env: { TZ: Asia/Seoul }
+    steps:
+      - uses: actions/checkout@v5
+      - run: brew install xcodegen
+      - name: Project
+        working-directory: ios
+        run: |
+          sips -z 1024 1024 ../frontend/public/icon-512.png --out App/Assets.xcassets/AppIcon.appiconset/icon.png
+          xcodegen
+          mkdir -p /tmp/festi-shots /tmp/out
+      - name: Test
+        working-directory: ios
+        run: |
+          set -o pipefail
+          id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if 'iPhone' in x['name']][-1])")
+          xcodebuild test -project Festi.xcodeproj -scheme Festi -destination "id=$id" -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | tee /tmp/out/test.log | tail -40
+      - name: Unsigned ipa
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild build -project Festi.xcodeproj -target Festi -configuration Release -sdk iphoneos SYMROOT="$PWD/build/rel" CODE_SIGNING_ALLOWED=NO 2>&1 | tee /tmp/out/build.log | tail -20
+          # 서명 도구가 앱 그룹 권한을 알 수 있게 권한만 임시 서명으로 넣는다
+          app=build/rel/Release-iphoneos/Festi.app
+          codesign -f -s - --entitlements Widget/FestiWidget.entitlements "$app/PlugIns/FestiWidget.appex"
+          codesign -f -s - --entitlements App/Festi.entitlements "$app"
+          mkdir -p Payload && cp -R "$app" Payload/ && zip -qry /tmp/out/Festi.ipa Payload
+      - name: Publish result
+        if: always()
+        run: |
+          cd /tmp/out && cp /tmp/festi-shots/*.png . 2>/dev/null || true
+          for f in *.log; do grep -E "error:|warning: .*swift|Test Case|TEST|BUILD" "$f" > "$f.txt" || true; rm "$f"; done
+          echo "${{ github.sha }} ${{ job.status }}" > status.txt
+          git init -q -b ios-build && git add -A && git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "iOS 빌드 결과"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ios-build

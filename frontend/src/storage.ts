@@ -13,6 +13,7 @@ export { sameName };
 /** 저장한 값과 상관없이 다시 그린다 */
 export const refresh = () => changed();
 const changed = () => { version++; listeners.forEach(f => f()); };
+export const onStorage = (f: () => void) => { listeners.add(f); };
 /** 저장한 값이 바뀌면 다시 그린다 */
 export const useStorage = () => useSyncExternalStore(f => { listeners.add(f); return () => listeners.delete(f); }, () => version);
 if (typeof addEventListener === 'function') addEventListener('storage', () => { memory.clear(); changed(); });   // 다른 탭에서 바꿈

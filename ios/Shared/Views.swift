@@ -1,0 +1,99 @@
+import SwiftUI
+
+extension Color {
+    init(hex: String) {
+        let v = UInt32(hex.dropFirst(), radix: 16) ?? 0xffffff
+        self.init(red: Double(v >> 16 & 255) / 255, green: Double(v >> 8 & 255) / 255, blue: Double(v & 255) / 255)
+    }
+    static let slot = Color(hex: "#1c211f"), line = Color(hex: "#2f3633"), soft = Color(hex: "#bcc6c0"), pick = Color(hex: "#ff3ea5")
+}
+
+func clock(_ minute: Int) -> String { String(format: "%02d:%02d", minute / 60 % 24, minute % 60) }
+
+/// 잠금화면 네모: 지금 공연과 진행 막대, 다음 공연
+struct LockView: View {
+    let show: Show?, now: Date
+    var body: some View {
+        if let show {
+            let m = show.minute(now), cur = show.current(m), next = show.next(m)
+            VStack(alignment: .leading, spacing: 2) {
+                if let cur {
+                    HStack(spacing: 4) { Text(cur.name).font(.system(size: 16, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7); Spacer(minLength: 2); Text(cur.end.map { "~" + $0 } ?? "끝 미표기").font(.system(size: 13, weight: .semibold)).monospacedDigit().fixedSize() }
+                    if let end = cur.endMin { Bar(part: Double(m - cur.startMin) / Double(max(1, end - cur.startMin))) }
+                    if let next { Text("다음 \(next.start) \(next.name)").font(.system(size: 13, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8) }
+                    else { Text("마지막 공연 · \(cur.stage)").font(.system(size: 13)).lineLimit(1) }
+                } else if let next {
+                    Text(m < show.first - 720 ? show.title : "다음 \(next.start)").font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                    Text(next.name).font(.system(size: 17, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(m < show.first - 720 ? "\(show.day.formatted(.dateTime.month(.defaultDigits).day().locale(Locale(identifier: "ko_KR")))) \(next.start)" : next.stage).font(.system(size: 13)).lineLimit(1)
+                } else {
+                    Text(show.title).font(.system(size: 14, weight: .bold)).lineLimit(2)
+                    Text(show.picked.isEmpty ? "볼 공연을 골라 주세요" : "고른 공연이 모두 끝났습니다").font(.system(size: 12)).lineLimit(1).minimumScaleFactor(0.8)
+                }
+            }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        } else { Text("FESTI 앱을 한 번 열어 주세요").font(.system(size: 13, weight: .semibold)).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading) }
+    }
+}
+
+struct Bar: View {
+    let part: Double
+    var body: some View {
+        GeometryReader { g in
+            ZStack(alignment: .leading) { Capsule().opacity(0.3); Capsule().frame(width: max(4, g.size.width * min(1, max(0, part)))) }
+        }.frame(height: 5)
+    }
+}
+
+/// 잠금화면 시계 위 한 줄
+func inlineText(_ show: Show?, _ now: Date) -> String {
+    guard let show else { return "FESTI" }
+    let m = show.minute(now)
+    if let n = show.next(m) { return "\(n.start) \(n.name)" }
+    return show.current(m).map { "지금 \($0.name)" } ?? show.title
+}
+
+/// 홈 화면 큰 위젯: 전체 시간표, 고른 공연 강조, 지금 막대
+struct BoardView: View {
+    let show: Show?, now: Date
+    var body: some View {
+        if let show { board(show) } else { Text("FESTI 앱을 한 번 열면 시간표가 나옵니다").font(.system(size: 14, weight: .semibold)).foregroundStyle(.white).multilineTextAlignment(.center).frame(maxWidth: .infinity, maxHeight: .infinity) }
+    }
+    func board(_ show: Show) -> some View {
+        let m = show.minute(now), span = CGFloat(show.last - show.first)
+        return GeometryReader { g in
+            let axis: CGFloat = 20, head: CGFloat = 16, gap: CGFloat = 2, n = CGFloat(show.stages.count)
+            let col = (g.size.width - axis - gap * (n - 1)) / n, tall = g.size.height - head - 4
+            let y = { (v: Int) -> CGFloat in head + CGFloat(v - show.first) / span * tall }
+            ZStack(alignment: .topLeading) {
+                ForEach(Array(show.stages.enumerated()), id: \.element.id) { i, st in
+                    VStack(spacing: 2) {
+                        Text(st.name).font(.system(size: 8, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
+                        Capsule().fill(Color(hex: show.colors[st.id] ?? "#ffffff")).frame(width: 16, height: 2)
+                    }.frame(width: col, height: head - 3).offset(x: axis + CGFloat(i) * (col + gap))
+                }
+                ForEach(Array(stride(from: show.first, through: show.last, by: 60)), id: \.self) { v in
+                    Rectangle().fill(Color.line).frame(width: g.size.width - axis, height: 0.5).offset(x: axis, y: y(v))
+                    Text(String(format: "%02d", v / 60 % 24)).font(.system(size: 9, weight: .bold)).monospacedDigit().foregroundStyle(v % 1440 == 0 ? Color.white : .soft).frame(width: axis - 4, height: 10, alignment: .trailing).offset(y: y(v) - 5)
+                }
+                ForEach(show.slots) { s in
+                    if let i = show.stages.firstIndex(where: { $0.id == s.stageId }) {
+                        let h = max(6, y(s.drawnEnd) - y(s.startMin) - 1), color = Color(hex: s.color)
+                        HStack(spacing: 0) {
+                            if !s.picked { color.frame(width: 2) }
+                            Text(s.name).font(.system(size: min(10, h * 0.78), weight: .bold)).foregroundStyle(s.picked ? Color.black : .white).lineLimit(1).minimumScaleFactor(0.65).padding(.leading, 3)
+                            Spacer(minLength: 0)
+                        }
+                        .frame(width: col, height: h).background(s.picked ? color : .slot).clipShape(RoundedRectangle(cornerRadius: 2.5))
+                        .overlay { if s.picked { RoundedRectangle(cornerRadius: 2.5).stroke(.white, lineWidth: 1) } }
+                        .opacity(m >= s.drawnEnd && m < show.last ? 0.45 : 1)   // 끝난 공연은 흐리게
+                        .offset(x: axis + CGFloat(i) * (col + gap), y: y(s.startMin) + 0.5)
+                    }
+                }
+                if m >= show.first && m <= show.last {
+                    Rectangle().fill(Color.pick).frame(width: g.size.width, height: 1.5).offset(y: y(m) - 0.75)
+                    Text(clock(m)).font(.system(size: 9, weight: .heavy)).monospacedDigit().foregroundStyle(.black).padding(.horizontal, 2).background(Color.pick, in: RoundedRectangle(cornerRadius: 2)).offset(y: y(m) - 6)
+                }
+            }
+        }
+    }
+}
