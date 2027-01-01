@@ -32,6 +32,12 @@ struct NowWidget: Widget {
             .configurationDisplayName("지금과 다음").description("고른 공연 중 지금 공연과 다음 공연").supportedFamilies([.accessoryRectangular, .accessoryInline])
     }
 }
+struct StagesWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "stages", provider: Provider()) { e in StagesView(show: e.show, now: e.date).containerBackground(.clear, for: .widget).widgetURL(link(e.show)) }
+            .configurationDisplayName("스테이지별 지금").description("스테이지마다 지금 공연, 쉬는 중이면 다음 공연").supportedFamilies([.accessoryRectangular])
+    }
+}
 struct BoardWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "board", provider: Provider()) { e in BoardView(show: e.show, now: e.date).padding(12).containerBackground(.black, for: .widget).widgetURL(link(e.show)) }
@@ -39,4 +45,4 @@ struct BoardWidget: Widget {
     }
 }
 
-@main struct FestiWidgets: WidgetBundle { var body: some Widget { NowWidget(); BoardWidget() } }
+@main struct FestiWidgets: WidgetBundle { var body: some Widget { StagesWidget(); NowWidget(); BoardWidget() } }

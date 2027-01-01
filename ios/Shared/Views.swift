@@ -35,6 +35,32 @@ struct LockView: View {
     }
 }
 
+/// 잠금화면 네모: 스테이지마다 한 줄. 진행 중이면 이름과 ~끝 시간, 쉬는 중이면 흐리게 다음 공연과 시작 시간. 고른 공연은 ✓
+struct StagesView: View {
+    let show: Show?, now: Date
+    var body: some View {
+        if let show {
+            let rows = show.rows(show.minute(now)), size: CGFloat = rows.count > 3 ? 12.5 : 14
+            if rows.allSatisfy({ $0.slot == nil }) { LockView(show: show, now: now) } else {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(rows) { r in
+                        HStack(spacing: 4) {
+                            Text(r.label).font(.system(size: 9, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7).frame(width: 42, alignment: .leading).opacity(0.75)
+                            if let s = r.slot {
+                                if s.picked { Image(systemName: "checkmark").font(.system(size: 9, weight: .black)) }
+                                Text(s.name).font(.system(size: size, weight: s.picked ? .heavy : .semibold)).lineLimit(1).minimumScaleFactor(0.75)
+                                Spacer(minLength: 0)
+                                Text(r.live ? s.end.map { "~" + $0 } ?? "진행 중" : s.start).font(.system(size: 11.5, weight: .semibold)).monospacedDigit().fixedSize()
+                            } else { Text("끝").font(.system(size: size, weight: .semibold)); Spacer(minLength: 0) }
+                        }
+                        .opacity(r.live ? 1 : 0.6).frame(maxHeight: .infinity)
+                    }
+                }
+            }
+        } else { LockView(show: nil, now: now) }
+    }
+}
+
 struct Bar: View {
     let part: Double
     var body: some View {
@@ -50,6 +76,25 @@ func inlineText(_ show: Show?, _ now: Date) -> String {
     let m = show.minute(now)
     if let n = show.next(m) { return "\(n.start) \(n.name)" }
     return show.current(m).map { "지금 \($0.name)" } ?? show.title
+}
+
+/// 칸 안의 이름과 시간. 낮은 칸(30분 공연)은 한 줄에 나란히
+struct SlotText: View {
+    let s: Slot, h: CGFloat
+    var body: some View {
+        if h < 13 {
+            HStack(spacing: 2) {
+                Text(s.name).font(.system(size: min(8.5, h * 0.78), weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
+                Spacer(minLength: 0)
+                Text(s.time).font(.system(size: 6.2, weight: .semibold)).tracking(-0.2).monospacedDigit().lineLimit(1).fixedSize()
+            }
+        } else {
+            VStack(alignment: .leading, spacing: h < 16 ? -1.5 : -0.5) {
+                Text(s.name).font(.system(size: min(9.5, h * 0.56), weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
+                Text(s.time).font(.system(size: min(7.5, max(6.2, h * 0.4)), weight: .semibold)).tracking(-0.2).monospacedDigit().lineLimit(1)
+            }.fixedSize(horizontal: false, vertical: true)
+        }
+    }
 }
 
 /// 홈 화면 큰 위젯: 전체 시간표, 고른 공연 강조, 지금 막대
@@ -80,7 +125,7 @@ struct BoardView: View {
                         let h = max(6, y(s.drawnEnd) - y(s.startMin) - 1), color = Color(hex: s.color), past = m >= s.drawnEnd && m < show.last   // 끝난 공연은 어둡게, 글자는 읽히게
                         HStack(spacing: 0) {
                             if !s.picked { color.opacity(past ? 0.5 : 1).frame(width: 2) }
-                            Text(s.name).font(.system(size: min(10, h * 0.78), weight: .bold)).foregroundStyle(past ? Color(hex: "#98a29d") : s.picked ? .black : .white).lineLimit(h >= 20 ? 2 : 1).minimumScaleFactor(0.65).padding(.leading, 3).padding(.trailing, 2)
+                            SlotText(s: s, h: h).foregroundStyle(past ? Color(hex: "#98a29d") : s.picked ? .black : .white).padding(.leading, 3).padding(.trailing, 2)
                             Spacer(minLength: 0)
                         }
                         .frame(width: col, height: h).background { Color.black; if s.picked { color.opacity(past ? 0.22 : 1) } else { Color.slot.opacity(past ? 0.6 : 1) } }.clipShape(RoundedRectangle(cornerRadius: 2.5))

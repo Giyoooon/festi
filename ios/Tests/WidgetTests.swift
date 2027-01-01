@@ -17,6 +17,14 @@ final class WidgetTests: XCTestCase {
         XCTAssertNil(s.current(24 * 60 + 20)); XCTAssertNil(s.next(27 * 60))
         XCTAssertEqual(s.minute(s.date(m)), m)
     }
+    func testStageRows() throws {
+        let s = try show(), r = s.rows(24 * 60 + 5)
+        XCTAssertEqual(r.map(\.label), ["STATION", "VIVID", "WHITEMOON", "CONTENTS"])
+        XCTAssertEqual(r.map { $0.slot?.name }, ["혁오", "LUCY", "THE SOLUTIONS", "새·복·받"])
+        XCTAssertEqual(r.map(\.live), [true, false, true, false])
+        XCTAssertNil(s.rows(27 * 60)[0].slot)
+        XCTAssertEqual(s.rows(24 * 60 + 5, limit: 2).map(\.label), ["STATION", "WHITEMOON"])
+    }
     func testMoments() throws {
         let s = try show(), t = s.moments(from: s.date(23 * 60 + 2))
         XCTAssertEqual(t[1], s.date(23 * 60 + 5)); XCTAssertEqual(t.last, s.date(s.last))
@@ -26,6 +34,7 @@ final class WidgetTests: XCTestCase {
         let s = try show(), at = { (m: Int) in s.date(m) }
         let lock = CGSize(width: 172, height: 76), big = CGSize(width: 364, height: 382)
         for (name, m) in [("before", 19 * 60), ("now", 24 * 60 + 5), ("last", 25 * 60 + 10), ("over", 28 * 60), ("dday", -3 * 1440)] { shot("lock-" + name, LockView(show: s, now: at(m)).foregroundStyle(.white), lock) }
+        for (name, m) in [("before", 13 * 60), ("now", 24 * 60 + 5), ("late", 27 * 60 + 20), ("over", 29 * 60)] { shot("stages-" + name, StagesView(show: s, now: at(m)).foregroundStyle(.white), lock) }
         shot("lock-none", LockView(show: nil, now: .now).foregroundStyle(.white), lock)
         shot("lock-nopick", LockView(show: try show([]), now: at(1200)).foregroundStyle(.white), lock)
         for (name, m) in [("now", 24 * 60 + 5), ("dday", -1440)] { shot("board-" + name, BoardView(show: s, now: at(m)).padding(12), big) }

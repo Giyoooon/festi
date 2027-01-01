@@ -15,6 +15,7 @@ struct Slot: Identifiable {
     let picked: Bool
     /// 종료 미표기면 40분으로 그린다
     var drawnEnd: Int { endMin ?? startMin + 40 }
+    var time: String { "\(start)–\(end ?? "")" }
 }
 
 /// 위젯이 쓰기 좋게 계산해 둔 행사
@@ -51,6 +52,28 @@ struct Show {
     func current(_ m: Int) -> Slot? { picked.last { $0.startMin <= m && m < $0.drawnEnd } }
     func next(_ m: Int) -> Slot? { picked.first { $0.startMin > m } }
 
+    /// 잠금화면 한 줄: 스테이지마다 지금 공연, 쉬는 중이면 다음 공연. 다 끝났으면 slot 이 없다
+    struct Row: Identifiable { let id, label: String; let slot: Slot?; let live: Bool }
+    func rows(_ m: Int, limit: Int = 4) -> [Row] {
+        let names = labels
+        let all = zip(stages, names).map { st, name -> Row in
+            let mine = slots.filter { $0.stageId == st.id }
+            if let now = mine.last(where: { $0.startMin <= m && m < $0.drawnEnd }) { return Row(id: st.id, label: name, slot: now, live: true) }
+            return Row(id: st.id, label: name, slot: mine.first { $0.startMin > m }, live: false)
+        }
+        if all.count <= limit { return all }
+        // 스테이지가 많으면 고른 공연, 진행 중, 곧 시작하는 순서로 고르고, 보이는 차례는 시간표와 같게 둔다
+        func rank(_ r: Row) -> Int { r.slot.map { ($0.picked ? 0 : 20_000) + (r.live ? 0 : 10_000) + $0.startMin } ?? 99_999 }
+        let keep = Set(all.sorted { rank($0) < rank($1) }.prefix(limit).map(\.id))
+        return all.filter { keep.contains($0.id) }
+    }
+    /// 좁은 칸에 쓸 스테이지 이름: 홀이 모두 다르면 홀, 아니면 서로 다른 첫 낱말, 마지막 낱말, 전체 순서
+    var labels: [String] {
+        let halls = stages.compactMap(\.hall), words = stages.map { $0.name.split(separator: " ").map(String.init) }
+        for list in [halls, words.compactMap(\.first), words.compactMap(\.last)] where list.count == stages.count && Set(list).count == stages.count { return list }
+        return stages.map(\.name)
+    }
+
     /// 진행 중이거나 가장 가까운 행사. 다 지났으면 가장 최근 것
     static func choose(_ p: Payload?, now: Date) -> Show? {
         let all = (p?.events ?? []).compactMap(Show.init).sorted { $0.date($0.first) < $1.date($1.first) }
@@ -60,8 +83,8 @@ struct Show {
     func moments(from now: Date) -> [Date] {
         let m = minute(now)
         if m >= last { return [now] }
-        let from = max(first, (m / 5 + 1) * 5)
-        return [now] + stride(from: from, through: last, by: 5).map(date)
+        let from = max(first, (m / 5 + 1) * 5), edges = slots.flatMap { [$0.startMin, $0.drawnEnd] }.filter { $0 > m }
+        return [now] + Set(Array(stride(from: from, through: last, by: 5)) + edges).sorted().map(date)
     }
 }
 
