@@ -54,7 +54,7 @@ struct StripView: View {
         if s.picked {
             // 잠금화면은 밝기만 남기고 색을 바꾸므로, 검은 글자 대신 칸에서 글자를 뚫는다. 글자가 남은 시간보다 길면 넘친 만큼 옅은 바탕을 잇는다
             text.blendMode(.destinationOut).frame(minWidth: w, minHeight: h, maxHeight: h, alignment: .leading)
-                .background(alignment: .leading) { Rectangle().opacity(0.66); Rectangle().frame(width: w) }
+                .background { ZStack(alignment: .leading) { Rectangle().opacity(0.66); Rectangle().frame(width: w) } }
                 .clipShape(plate).compositingGroup().frame(width: room, height: h, alignment: .leading)
         } else {
             ZStack(alignment: .leading) { plate.opacity(live ? 0.3 : 0.17).frame(width: w, height: h); text.opacity(live ? 1 : 0.85) }.frame(width: room, height: h, alignment: .leading)
@@ -68,7 +68,7 @@ struct StripView: View {
         }.padding(.leading, 4).padding(.trailing, room < 36 ? 1 : 3)
     }
     func name(_ s: Slot, _ width: Font.Width) -> some View {
-        (s.picked ? Text(Image(systemName: "checkmark")).font(.system(size: 8.5, weight: .black)) + Text(" " + s.name) : Text(s.name))
-            .font(.system(size: 12, weight: s.picked ? .heavy : .bold).width(width)).lineLimit(1).minimumScaleFactor(0.65)
+        (s.picked ? Text(Image(systemName: "checkmark")).font(.system(size: 8, weight: .black)) + Text(" " + s.name) : Text(s.name))
+            .font(.system(size: 12, weight: .bold).width(width)).lineLimit(1).minimumScaleFactor(0.5)
     }
 }
