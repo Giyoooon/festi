@@ -5,6 +5,7 @@ import { shortDate } from './dates';
 import { gaps, gapText, gridRange, NO_END_MIN, type Slot } from './time';
 
 export type PictureKind = 'lock' | 'full';
+export type LockPlace = 'up' | 'mid' | 'down';
 const BG = '#0b0d0c', TEXT = '#f4f7f5', MUTED = '#aab4ae', HALF = '#222725', PICK = '#ff3ea5', ON = '#04100a';
 const BODY = '"IBM Plex Sans KR",system-ui,-apple-system,"Malgun Gothic",sans-serif', DISPLAY = '"Chakra Petch",' + BODY;
 type Ctx = CanvasRenderingContext2D;
@@ -30,16 +31,22 @@ export function wrap(width: (s: string) => number, text: string, max: number, li
 }
 const lines = (c: Ctx, text: string, max: number, n: number) => wrap(s => c.measureText(s).width, text, max, n);
 
-/** 잠금화면에서 시계(위)와 단추(아래)를 피한 자리에 몇 줄을 어떻게 넣을지. 단위는 화면 높이 844 기준 */
-export function lockPlan(n: number): { top: number; row: number; gap: number; shown: number } {
-  const top = 318, room = 420, shown = Math.min(n, n > 18 ? 17 : 18);
+/** 글을 넣을 자리. 단위는 화면 높이 844 기준. 아이폰은 시계 밑에 위젯 줄이 있고, 안드로이드는 아래쪽에 지문 표시가 있는 기종이 많다
+    시계 위치는 사람마다 바꿀 수 있는데 웹에서는 알 수 없어서 위·아래로 옮길 수 있게 한다 */
+export function lockArea(android: boolean, place: LockPlace): { top: number; bottom: number } {
+  const move = { up: -40, mid: 0, down: 40 }[place];
+  return android ? { top: 270 + move, bottom: 640 + move } : { top: 318 + move, bottom: Math.min(738, 738 + move) };
+}
+/** 그 자리에 몇 줄을 어떻게 넣을지 */
+export function lockPlan(n: number, { top, bottom }: { top: number; bottom: number }): { top: number; row: number; gap: number; shown: number } {
+  const room = bottom - top, most = Math.floor(room / 23), shown = n > most ? most - 1 : n;
   const roomy = Math.min(58, (room - (n - 1) * 20) / n);
   return roomy >= 40 ? { top, row: roomy, gap: 20, shown } : { top, row: Math.min(40, room / (shown + (n > shown ? 1 : 0))), gap: 0, shown };
 }
 
-function drawLock(c: Ctx, w: number, h: number, tt: Timetable, chosen: Slot[], colors: Map<string, string>) {
+function drawLock(c: Ctx, w: number, h: number, tt: Timetable, chosen: Slot[], colors: Map<string, string>, area: { top: number; bottom: number }) {
   c.fillStyle = '#000'; c.fillRect(0, 0, w, h);   // OLED 화면은 검은 곳이 꺼진다
-  const k = h / 844, left = Math.max(w * 0.07, 22 * k), right = w - left, plan = lockPlan(chosen.length), between = gaps(chosen);
+  const k = h / 844, left = Math.max(w * 0.07, 22 * k), right = w - left, plan = lockPlan(chosen.length, area), between = gaps(chosen);
   c.textBaseline = 'middle';
   c.fillStyle = MUTED; c.font = `500 ${13 * k}px ${BODY}`;
   c.fillText(lines(c, [tt.date && shortDate(tt.date), tt.title].filter(Boolean).join(' · '), right - left, 1)[0], left, (plan.top - 20) * k);
@@ -128,14 +135,20 @@ async function fonts(text: string) {
   await Promise.race([all, new Promise(r => setTimeout(r, 4000))]);
 }
 
-export async function makePicture(kind: PictureKind, tt: Timetable, slots: Slot[], picks: ReadonlySet<string>, colors: Map<string, string>): Promise<Blob> {
+/** 이 휴대폰 화면의 실제 픽셀 크기. 컴퓨터나 펼친 폴드에서 만들면 흔한 휴대폰 크기로 */
+export function lockSize(width: number, height: number, ratio: number): [number, number] {
+  const a = Math.min(width, height), b = Math.max(width, height), r = b / a;
+  if (a > 600 || r < 1.7 || r > 2.6) return [1170, 2532];
+  const k = Math.min(1600, Math.max(1080, a * ratio)) / a;   // 너무 작으면 흐리고 너무 크면 휴대폰이 그리지 못한다
+  return [Math.round(a * k), Math.round(b * k)];
+}
+
+export async function makePicture(kind: PictureKind, tt: Timetable, slots: Slot[], picks: ReadonlySet<string>, colors: Map<string, string>, area = lockArea(false, 'mid')): Promise<Blob> {
   const canvas = document.createElement('canvas'), chosen = slots.filter(s => picks.has(s.id));
   await fonts([tt.title, tt.venue, ...tt.stages.flatMap(s => [s.name, s.hall]), ...(kind === 'lock' ? chosen : slots).map(s => s.name), '고른 공연 개 분 겹침 여유 스테이지 이동 앞 종료 시간 미표기'].join(''));
-  if (kind === 'lock') {   // 이 휴대폰 화면과 같은 비율. 컴퓨터에서 만들면 흔한 휴대폰 비율로
-    const a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height), ratio = b / a, r = ratio >= 1.7 && ratio <= 2.4 && a <= 600 ? ratio : 844 / 390;
-    canvas.width = 1170; canvas.height = Math.round(1170 * r);
-  } else { const { start, end } = gridRange(tt, slots); canvas.width = W; canvas.height = HEAD + (end - start) / 60 * HOUR + 40; }
+  if (kind === 'lock') [canvas.width, canvas.height] = lockSize(screen.width, screen.height, devicePixelRatio);
+  else { const { start, end } = gridRange(tt, slots); canvas.width = W; canvas.height = HEAD + (end - start) / 60 * HOUR + 40; }
   const c = canvas.getContext('2d')!;
-  if (kind === 'lock') drawLock(c, canvas.width, canvas.height, tt, chosen, colors); else drawFull(c, canvas.height, tt, slots, picks, colors);
+  if (kind === 'lock') drawLock(c, canvas.width, canvas.height, tt, chosen, colors, area); else drawFull(c, canvas.height, tt, slots, picks, colors);
   return new Promise((ok, no) => canvas.toBlob(b => (b ? ok(b) : no(new Error('이미지를 만들지 못했습니다'))), 'image/png'));
 }

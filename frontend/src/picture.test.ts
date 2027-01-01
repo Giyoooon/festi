@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lockPlan, wrap } from './picture';
+import { lockArea, lockPlan, lockSize, wrap } from './picture';
 
 const width = (s: string) => [...s].length;
 describe('이미지', () => {
@@ -10,10 +10,18 @@ describe('이미지', () => {
     expect(wrap(width, '', 5, 1)).toEqual([]);
   });
   it('몇 개를 골라도 시계와 아래 단추 자리를 침범하지 않는다', () => {
-    for (let n = 1; n <= 60; n++) {
-      const p = lockPlan(n), used = p.shown * p.row + (p.shown - 1) * p.gap + (n > p.shown ? p.row : 0);
-      expect(p.top + used).toBeLessThanOrEqual(738.01);
+    for (const android of [true, false]) for (const place of ['up', 'mid', 'down'] as const) for (let n = 1; n <= 60; n++) {
+      const area = lockArea(android, place), p = lockPlan(n, area), used = p.shown * p.row + (p.shown - 1) * p.gap + (n > p.shown ? p.row : 0);
+      expect(p.top + used).toBeLessThanOrEqual(area.bottom + 0.01);
       expect(p.row).toBeGreaterThanOrEqual(23);
+      expect(p.top).toBeGreaterThanOrEqual(230); expect(area.bottom).toBeLessThanOrEqual(738);
     }
+  });
+  it('휴대폰 화면의 실제 픽셀 크기로 만든다', () => {
+    expect(lockSize(390, 844, 3)).toEqual([1170, 2532]);   // 아이폰 14
+    expect(lockSize(402, 874, 3)).toEqual([1206, 2622]);   // 아이폰 16 Pro
+    expect(lockSize(360, 780, 3)).toEqual([1080, 2340]);   // 갤럭시 S24
+    expect(lockSize(780, 360, 3)).toEqual([1080, 2340]);   // 눕혀서 만들어도
+    expect(lockSize(1920, 1080, 1)).toEqual([1170, 2532]);   // 컴퓨터
   });
 });

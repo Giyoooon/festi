@@ -17,6 +17,7 @@ export const useOffline = () => useSyncExternalStore(f => { listeners.add(f); re
 });
 export const installed = () => matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
 export const isIos = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.userAgent.includes('Mac OS') && navigator.maxTouchPoints > 1);
+export const isAndroid = () => /Android/.test(navigator.userAgent);
 export async function install() { const p = prompt; prompt = null; changed(); await p?.prompt(); }
 
 export function startOffline() {

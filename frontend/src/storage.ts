@@ -100,6 +100,9 @@ export const saveArtists = (names: string[]) => write('festi-artists', JSON.stri
 export const loadZoom = (): 'fit' | 'big' => (read('festi-zoom') === 'big' ? 'big' : 'fit');
 export const saveZoom = (z: 'fit' | 'big') => write('festi-zoom', z);
 
+export const loadPlace = () => { const p = read('festi-lock'); return p === 'up' || p === 'down' ? p : 'mid'; };
+export const savePlace = (p: 'up' | 'mid' | 'down') => write('festi-lock', p);
+
 // ───────────── 계정에 남기는 것 ─────────────
 /** user: 이 브라우저의 마이 데이터가 누구 것인지. rev: 서버에서 마지막으로 본 번호. dirty: 아직 서버에 저장하지 못한 변경이 있음 */
 export interface Sync { token: string | null; user: string | null; rev: number; dirty: boolean }
