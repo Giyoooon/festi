@@ -85,3 +85,4 @@ Figma 의 ✓, ⚠ 는 글꼴에 없어서 아이콘(Icon/Check, Icon/Warning)�
 - 누르면 0.12초 안에 반응(살짝 작아짐). `:hover` 는 `@media (hover:hover)` 안에서만. 나타나는 것은 ease-out
 - 위젯 글자는 11pt 이상(애플 권장). 지킬 수 없으면 정보를 줄이거나 시간대를 자른다. 전체 시간표 위젯만 예외
 - 시간이 잘린 칸은 잘린 쪽 모서리를 세워 이어진다는 것을 보인다
+- 지금 시간대 위젯(`ios/Shared/Window.swift`): `Widget/Window`(큰 크기, 3시간), `Widget/Strip`(중간 크기, 2시간). 상태표: `State/Slot`, `State/Pick Card`, `State/Control`. 화면: `402 / 위젯 · 지금 시간대`, `390 / 내 타임테이블 · 지금`. 변수 `color/raise` = `--raise`

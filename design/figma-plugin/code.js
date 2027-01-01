@@ -401,7 +401,99 @@ function boardWidget(page, x, y) {
   return c;
 }
 function phone(page, name, x, y) { const f = mark(figma.createFrame()); f.name = '402 / ' + name; f.resize(PHONE[0], PHONE[1]); f.fills = [paint('color/bg')]; f.cornerRadius = 48; f.clipsContent = true; page.appendChild(f); f.x = x; f.y = y; return f; }
-/** 부품 둘과, 놓인 모습 두 화면을 그린다 */
+const WHALLS = ['HALL 9', 'HALL 8', 'HALL 7', 'HALL 7'];
+/** 보조 단추·칩의 면 색. 없으면 만든다 (코드의 --raise) */
+async function raiseVar() {
+  if (V['color/raise']) return;
+  const set = await figma.variables.getVariableCollectionByIdAsync(V['color/panel'].variableCollectionId), v = figma.variables.createVariable('color/raise', set, 'COLOR');
+  v.scopes = ['FRAME_FILL', 'SHAPE_FILL']; v.setVariableCodeSyntax('WEB', 'var(--raise)');
+  for (const m of set.modes) v.setValueForMode(m.modeId, { r: 0x23 / 255, g: 0x2a / 255, b: 0x27 / 255 });
+  V['color/raise'] = v;
+}
+function checkIcon(parent, x, y, size, color) {
+  const v = figma.createNodeFromSvg('<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 13l5 5L20 6" stroke="#fff" stroke-width="4.5"/></svg>');
+  v.name = '고름'; v.resize(size, size); v.fills = []; parent.appendChild(v); v.x = x; v.y = y;
+  for (const p of v.findAllWithCriteria({ types: ['VECTOR'] })) p.strokes = [paint(color)];
+}
+/** 공연 한 칸. o: on 고름, past 끝남, live 지금 막대 자리(0~1), across 가로줄, cutA·cutB 시간이 잘린 쪽 */
+function piece(parent, name, time, stage, w, h, o = {}) {
+  const f = figma.createFrame(), ink = o.past ? 'color/text-muted' : o.on ? 'color/on-color' : 'color/text', slot = V['stage-tint/1'] ? 'stage-tint/1' : 'color/panel';
+  f.name = name; f.resize(w, h); f.clipsContent = true; f.fills = [paint('color/bg')]; parent.appendChild(f);
+  const a = o.cutA ? 0 : 5, b = o.cutB ? 0 : 5; f.topLeftRadius = a; f.bottomRightRadius = b; f.topRightRadius = o.across ? b : a; f.bottomLeftRadius = o.across ? a : b;
+  wrect(f, '바탕', 0, 0, w, h, o.on ? stage : slot, 0, o.past ? (o.on ? 0.24 : 0.55) : 1);
+  if (o.on) { f.strokes = [paint(o.past ? stage : 'color/text')]; f.strokeWeight = 1.5; f.strokeAlign = 'INSIDE'; } else wrect(f, '스테이지 색', 0, 0, 3, h, stage, 0, o.past ? 0.5 : 1);
+  const full = o.across ? w : h, cut = o.live ? o.live * full : 0, after = full - cut > cut, from = o.live && after ? cut + 1 : 0, room = o.live ? Math.max(cut, full - cut) - 1 : full;
+  if (o.live) { if (o.across) wrect(f, '지금 선', cut - 1, 0, 2, h, 'color/pick'); else wrect(f, '지금 선', 0, cut - 1, w, 2, 'color/pick'); }
+  const tw = (o.across ? room : w) - 8, th = o.across ? h : room, x0 = (o.across ? from : 0) + (o.on ? 5 : 7), y0 = o.across ? 0 : from, tick = o.on ? 12 : 0;
+  if (th < 12 || tw < 22) return f;
+  const em = [...name].reduce((n, ch) => n + (/[가-힣]/.test(ch) ? 0.92 : ch === ' ' ? 0.25 : 0.64), 0), fit = name.length > 11 ? 11.5 : 13, size = !o.across && th >= 50 ? fit : Math.max(9.5, Math.min(fit, (tw - tick) / em)), units = em * size, two = !o.across && th >= 50 && units > tw - tick, line = Math.round(size * 1.2), nh = two ? line * 2 : line, hasTime = th >= 27 && tw >= 52, all = nh + (hasTime ? 13 : 0), y = o.across || th < 20 ? y0 + (th - all) / 2 : y0 + 4;
+  if (o.on) checkIcon(f, x0, y + line / 2 - 5, 10, ink);
+  wtext(f, '이름', name, size, { w: tw - tick, h: nh, x: x0 + tick, y, lines: two ? 2 : 1, lead: 120, track: -4, color: ink });
+  if (hasTime) wtext(f, '시간', time, 11, { font: C, w: tw, h: 13, x: x0, y: y + nh, lead: 110, track: -5, color: ink });
+  return f;
+}
+function nowChip(parent, x, y) { wrect(parent, '지금 바탕', x, y, 32, 15, 'color/pick', 4); wtext(parent, '지금', '00:05', 11, { font: C, w: 32, h: 15, x, y, align: 'CENTER', color: 'color/on-color', track: -4 }); }
+const seenIn = (s, e, a, b) => (Math.max(s, a) < Math.min(e, b) ? [Math.max(s, a), Math.min(e, b)] : null);
+/** 지금 시간대, 큰 크기: 3시간을 세로로 (ios/Shared/Window.swift columns) */
+function windowWidget(page, x, y) {
+  const w = 364, h = 382, edge = 12, axis = 34, head = 33, gap = 3, a = 1410, b = 1590, col = (w - edge * 2 - axis - gap * 3) / 4, tall = h - edge * 2 - head, at = m => edge + head + (m - a) / (b - a) * tall, left = i => edge + axis + i * (col + gap);
+  const c = wcomponent(page, 'Widget/Window', '홈 화면 큰 위젯. 지금 앞뒤 3시간만 크게. 30분 단위로 넘어간다. 시간이 잘린 쪽은 모서리를 세운다', w, h); c.fills = [paint('color/bg')]; c.cornerRadius = 24; c.x = x; c.y = y;
+  WSTAGES.forEach(([name, hex], i) => { wtext(c, '스테이지', name, 7.6, { font: C, w: col + 1, h: 12, x: left(i), y: edge, track: -5 }); wtext(c, '홀', WHALLS[i], 11, { font: C, w: col, h: 13, x: left(i), y: edge + 12, track: -3, color: 'color/text-muted' }); wrect(c, '스테이지 색', left(i), edge + 27, col, 2, stageVar(hex), 1); });
+  for (let m = a; m < b; m += 30) { wrect(c, '시간 선', edge + axis, at(m), w - edge * 2 - axis, 1, 'color/line-half', 0, m % 60 ? 0.55 : 1); if (m % 60 === 0 && Math.abs(m - WNOW) > 7) wtext(c, '시각', whm(m), 11, { font: C, w: axis - 4, h: 14, x: edge, y: at(m) - 7, track: -4, color: 'color/text-muted' }); }
+  wrect(c, '지금 선', edge + axis - 4, at(WNOW) - 1, w - edge * 2 - axis + 4, 2, 'color/pick');
+  for (const [i, name, s, e, open] of WSHOWS) { const r = seenIn(s, e, a, b); if (!r) continue; const f = piece(c, name, whm(s) + '–' + (open ? '' : whm(e)), stageVar(WSTAGES[i][1]), col, Math.max(6, at(r[1]) - at(r[0]) - 2), { on: WPICKS.includes(name), past: WNOW >= e, live: WNOW > s && WNOW < e ? (WNOW - r[0]) / (r[1] - r[0]) : 0, cutA: s < a, cutB: e > b }); f.x = left(i); f.y = at(r[0]) + 1; }
+  nowChip(c, edge, at(WNOW) - 7.5);
+  return c;
+}
+/** 지금 시간대, 중간 크기: 스테이지가 가로줄, 2시간 (rows) */
+function stripWidget(page, x, y) {
+  const w = 364, h = 170, edge = 12, side = 50, head = 17, gap = 3, a = 1410, b = 1530, high = (h - edge * 2 - head - gap * 3) / 4, wide = w - edge * 2 - side, at = m => edge + side + (m - a) / (b - a) * wide, top = i => edge + head + i * (high + gap);
+  const c = wcomponent(page, 'Widget/Strip', '홈 화면 중간 위젯. 지금 앞뒤 2시간. 스테이지가 가로줄, 시간이 왼쪽에서 오른쪽', w, h); c.fills = [paint('color/bg')]; c.cornerRadius = 24; c.x = x; c.y = y;
+  for (let m = a; m < b; m += 30) { wrect(c, '시간 선', at(m), edge + head, 1, h - edge * 2 - head, 'color/line-half', 0, m % 60 ? 0.55 : 1); if (Math.abs(m - WNOW) > 13) wtext(c, '시각', whm(m), 11, { font: C, w: 34, h: 14, x: at(m), y: edge, track: -4, color: 'color/text-muted' }); }
+  wrect(c, '지금 선', at(WNOW) - 1, edge + head - 3, 2, h - edge * 2 - head + 3, 'color/pick');
+  WSTAGES.forEach(([name], i) => wtext(c, '스테이지', name.split(' ')[0], 8, { font: C, w: side - 2, h: high, x: edge, y: top(i), track: -5 }));
+  for (const [i, name, s, e, open] of WSHOWS) { const r = seenIn(s, e, a, b); if (!r) continue; const f = piece(c, name, whm(s) + '–' + (open ? '' : whm(e)), stageVar(WSTAGES[i][1]), Math.max(6, at(r[1]) - at(r[0]) - 2), high, { across: true, on: WPICKS.includes(name), past: WNOW >= e, live: WNOW > s && WNOW < e ? (WNOW - r[0]) / (r[1] - r[0]) : 0, cutA: s < a, cutB: e > b }); f.x = at(r[0]) + 1; f.y = top(i); }
+  nowChip(c, at(WNOW) - 16, edge);
+  return c;
+}
+/** 앱 컴포넌트의 상태표: 공연 칸, 내 타임테이블 카드, 보조 단추와 칩 */
+function stateSheets(page, x, y) {
+  const blue = stageVar(WSTAGES[0][1]), set = (name, about, all, cols, gw, gh) => { const s = mark(figma.combineAsVariants(all, page)); s.name = name; s.description = about; all.forEach((c, i) => { c.x = 20 + (i % cols) * gw; c.y = 20 + Math.floor(i / cols) * gh; }); s.resize(20 + cols * gw, 20 + Math.ceil(all.length / cols) * gh); s.fills = [paint('color/bg')]; return s; };
+  const slot = set('State/Slot', '시간표의 공연 칸. 무채색 + 왼쪽 스테이지 색 = 안 고름, 스테이지 색 + 흰 테두리 + ✓ = 고름. 끝난 공연은 어둡게. 지금 막대는 글자를 지나지 않는다 (Grid.tsx .slot .live .past)',
+    [['Default', {}], ['Picked', { on: true }], ['Live', { live: 0.3 }], ['Live Picked', { on: true, live: 0.3 }], ['Past', { past: true }], ['Past Picked', { on: true, past: true }]].map(([k, o]) => { const c = wcomponent(page, 'State=' + k, '', 88, 72); piece(c, '터치드', '22:00–22:50', blue, 88, 72, o); return c; }), 6, 108, 92);
+  slot.x = x; slot.y = y;
+  const cards = ['Default', 'Live', 'Past'].map((k, n) => {
+    const c = wcomponent(page, 'State=' + k, '', 358, 60), live = n === 1, past = n === 2, ink = past ? 'color/text-muted' : live ? 'color/on-color' : 'color/text', soft = live ? 'color/on-color' : 'color/text-muted';
+    wtext(c, 'Start', '23:20', 18, { font: C, w: 52, h: 20, x: 0, y: 11, align: 'RIGHT', color: past ? 'color/text-muted' : 'color/text', track: 0 }); wtext(c, 'End', '00:20', 12, { font: C, w: 52, h: 15, x: 0, y: 32, align: 'RIGHT', color: 'color/text-muted', track: 0 });
+    const f = figma.createFrame(); f.name = '카드'; f.resize(292, 60); f.cornerRadius = 10; f.clipsContent = true; f.fills = [paint(live ? blue : past ? (V['stage-tint/1'] ? 'stage-tint/1' : 'color/panel') : 'color/raise')]; c.appendChild(f); f.x = 66; f.y = 0;
+    if (live) { f.strokes = [paint('color/text')]; f.strokeWeight = 1.5; f.strokeAlign = 'INSIDE'; } else wrect(f, '스테이지 색', 0, 0, 5, 60, blue, 0, past ? 0.5 : 1);
+    wtext(f, 'Name', '혁오', 16, { w: 220, h: 21, x: 18, y: 10, color: ink, track: 0 }); wtext(f, 'Stage', 'STATION STARDUST · HALL 9', 12, { w: 220, h: 17, x: 18, y: 32, weight: 'Medium', color: soft, track: 0 });
+    return c;
+  });
+  const card = set('State/Pick Card', '내 타임테이블의 카드. 지금 공연만 스테이지 색으로 채운다 (MyPicks.tsx .pick .live .past)', cards, 1, 378, 76); card.x = x; card.y = y + 152;
+  const ctl = [['Button', 0], ['Button Pressed', 0], ['Chip', 1], ['Chip On', 1]].map(([k, chip], i) => {
+    const c = wcomponent(page, 'State=' + k, '', 120, 40), down = i === 1, on = i === 3, f = figma.createFrame(), s = down ? 0.96 : 1;
+    f.name = '면'; f.resize(120 * s, 40 * s); f.cornerRadius = chip ? 20 : 6; f.fills = [paint(on ? 'color/text' : 'color/raise')]; c.appendChild(f); f.x = (120 - 120 * s) / 2; f.y = (40 - 40 * s) / 2;
+    wtext(f, 'Label', chip ? (on ? '많이 공유된' : '최근 추가') : '링크 복사', 14 * s, { w: 120 * s, h: 40 * s, align: 'CENTER', weight: on ? 'Bold' : 'Medium', color: on ? 'color/on-color' : 'color/text', track: 0 }); return c;
+  });
+  const controls = set('State/Control', '보조 단추와 칩. 테두리 대신 면(--raise). 누르면 0.12초 동안 96%로 작아진다 (style.css .btn .chip)', ctl, 4, 140, 60); controls.x = x + 418; controls.y = y + 152;
+  return [slot, card, controls];
+}
+/** 새 위젯이 놓인 모습과 내 타임테이블 화면 */
+function newScreens(screens, big, strip, card, sx, sy) {
+  const h = phone(screens, '위젯 · 지금 시간대', sx, sy); h.fills = [paint('color/line-half')]; wtext(h, '시각', '00:05', 17, { w: 60, h: 24, x: 48, y: 20 });
+  for (const [c, y] of [[big, 74], [strip, 492]]) { const i = c.createInstance(); h.appendChild(i); i.x = 19; i.y = y; wtext(h, '위젯 이름', 'FESTI', 12, { w: 364, h: 16, x: 19, y: y + c.height + 6, align: 'CENTER', weight: 'Medium' }); }
+  wrect(h, '독', 12, 762, 378, 96, 'color/line', 32, 0.6);
+  const p = mark(figma.createFrame()); p.name = '390 / 내 타임테이블 · 지금'; p.resize(390, 440); p.fills = [paint('color/panel')]; p.topLeftRadius = p.topRightRadius = 14; p.clipsContent = true; screens.appendChild(p); p.x = sx + PHONE[0] + 80; p.y = sy;
+  wrect(p, '손잡이', 177, 8, 36, 4, 'color/line', 2); wtext(p, '제목', '내 타임테이블', 18, { w: 120, h: 24, x: 16, y: 22, track: 0 }); wtext(p, '개수', '4개', 14, { w: 80, h: 20, x: 142, y: 25, weight: 'Regular', color: 'color/text-muted', track: 0 });
+  [['19:30', '20:20', 'Dragon Pony', 'Past', '여유 100분'], ['22:00', '22:50', '터치드', 'Past', '여유 30분'], ['23:20', '00:20', '혁오', 'Live', '여유 30분'], ['00:50', '01:40', '실리카겔', 'Default', '']].forEach(([s, e, name, k, gap], n) => {
+    const i = card.children.find(c => c.name === 'State=' + k).createInstance(); p.appendChild(i); i.x = 16; i.y = 62 + n * 94;
+    const put = (q, v) => { const t = i.findAllWithCriteria({ types: ['TEXT'] }).find(t => t.name === q); if (t) t.characters = v; }; put('Start', s); put('End', e); put('Name', name);
+    if (gap) { wrect(p, '사이', 41, 62 + n * 94 + 67, 2, 20, 'color/line'); wtext(p, '여유', gap, 13, { w: 200, h: 18, x: 82, y: 62 + n * 94 + 68, weight: 'Regular', color: 'color/text-muted', track: 0 }); }
+  });
+  return [h, p];
+}
+/** 위젯 부품과 상태표, 놓인 모습을 그린다 */
 function widgets(parts, screens, px, py, sx, sy) {
   const lock = lockWidget(parts, px, py), board = boardWidget(parts, px, py + 156), stages = stagesWidget(parts, px + 868, py);
   const l = phone(screens, '위젯 · 잠금화면', sx, sy);
@@ -417,7 +509,8 @@ function widgets(parts, screens, px, py, sx, sy) {
   wtext(h, '위젯 이름', 'FESTI', 12, { w: 364, h: 16, x: 19, y: 462, align: 'CENTER', weight: 'Medium' });
   for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) wrect(h, '앱 자리', 31 + i * 93, 498 + r * 98, 62, 62, 'color/line', 15);
   wrect(h, '독', 12, 762, 378, 96, 'color/line', 32, 0.6);
-  return [lock, board, l, h, stages];
+  const big = windowWidget(parts, px + 404, py + 156), strip = stripWidget(parts, px + 808, py + 156), states = stateSheets(parts, px, py + 598);
+  return [lock, board, l, h, stages, big, strip, ...states, ...newScreens(screens, big, strip, states[1], sx + (PHONE[0] + 80) * 2, sy)];
 }
 // </widgets>
 
@@ -444,7 +537,7 @@ async function main() {
     TS[n].fontSize = size; TS[n].lineHeight = { unit: 'PERCENT', value: 118 }; TS[n].letterSpacing = { unit: 'PERCENT', value: n.startsWith('Display') ? 0 : n === 'Body/Source' ? -3 : -5 };
   }
   step = '전에 만든 것 지우기';
-  for (const p of [screens, parts]) for (const n of [...p.children]) if (n.getPluginData(TAG) || /^Widget\/|^402 \/ 위젯/.test(n.name)) n.remove();   // 위젯은 직접 연결로도 그려서 이름으로도 찾는다
+  for (const p of [screens, parts]) for (const n of [...p.children]) if (n.getPluginData(TAG) || /^(Widget|State)\/|^402 \/ 위젯|내 타임테이블 · 지금$/.test(n.name)) n.remove();   // 위젯은 직접 연결로도 그려서 이름으로도 찾는다
   step = '글자색'; CO = await figma.variables.getVariableCollectionByIdAsync(V['color/text'].variableCollectionId); dayColors(); contrast(); calmVariables(); let changed = calm(parts); changed += calm(screens);
   step = '여백'; spacing(); await likedLine();
   step = '캘린더 칸'; N.Cell = await calendarCell(parts);
@@ -457,7 +550,7 @@ async function main() {
   step = '지난 공연 화면'; await pastScreen(screens);
   step = '캘린더 화면'; await calendarScreen(screens, '캘린더', 31, [['있음', { Title: 'COUNTDOWN FANTASY 2026–2027', Meta: '킨텍스', Status: '시간표 1개', 'Show Liked': true, Liked: '좋아하는 혁오, LUCY가 나와요' }]]);
   step = '공연 창 화면'; await sheetScreen(screens);
-  step = '위젯'; widgets(parts, screens, N.Cell.x, Math.max(0, ...parts.children.map(n => n.y + n.height)) + 80, X, Y);
+  step = '위젯'; await raiseVar(); widgets(parts, screens, N.Cell.x, Math.max(0, ...parts.children.map(n => n.y + n.height)) + 80, X, Y);
   const made = screens.children.filter(n => n.type === 'FRAME' && n.getPluginData(TAG));
   figma.currentPage.selection = made; figma.viewport.scrollAndZoomIntoView(made);
   return `끝났습니다. 새 화면 ${made.length}개를 그리고 글자색 ${changed}곳을 바꿨습니다.`;
