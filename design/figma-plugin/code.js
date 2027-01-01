@@ -318,6 +318,85 @@ async function sheetScreen(page) {
   s.x = 0; s.y = f.height - s.height;
 }
 
+// ── 위젯 (ios/Shared/Views.swift 와 같은 크기와 색. 실제 기기 글꼴은 SF Pro·Apple SD Gothic Neo) ──
+// <widgets>
+const PHONE = [402, 874], WSTAGES = [['STATION STARDUST', '19d9f5'], ['VIVID PLANET 27', 'ff6a2f'], ['WHITEMOON LOUNGE', 'eef1ef'], ['CONTENTS & EVENT', '2ff551']];
+/** [스테이지, 이름, 시작 분, 끝 분] 카운트다운 판타지 */
+const WSHOWS = [[0,"Tokai",930,970],[0,"까치산",990,1030],[0,"나상현씨밴드",1050,1090],[0,"지소쿠리클럽",1110,1150],[0,"Dragon Pony",1170,1220],[0,"극동아시아타이거즈",1240,1290],[0,"터치드",1320,1370],[0,"혁오",1400,1460],[0,"실리카겔",1490,1540],[0,"Lacuna",1560,1600],[1,"58D",840,870],[1,"컨파인드 화이트",890,930],[1,"AxMxP",950,990],[1,"캔트비블루",1010,1050],[1,"오월오일",1070,1120],[1,"ONEWE",1140,1190],[1,"Redoor",1220,1270],[1,"FTISLAND",1300,1350],[1,"CNBLUE",1380,1430],[1,"LUCY",1460,1500],[2,"FuturePeerClub",1050,1090],[2,"산보",1110,1150],[2,"OYSTERS",1170,1210],[2,"포져군단",1230,1270],[2,"LOW HIGH LOW",1290,1330],[2,"초록불꽃소년단",1350,1400],[2,"THE SOLUTIONS",1430,1480],[2,"KARDI",1500,1550],[2,"LIFERADIO",1570,1610],[2,"IDIOTAPE",1630,1680],[2,"DJ Funkin Cat (Closing Party)",1680,1740],[3,"새·복·받",890,920],[3,"밴드판 컬링 선수권 대회",950,1000],[3,"새·복·받",1050,1080],[3,"헌 신 줄게 새 신 다오",1110,1160],[3,"베개 싸움 챔피언십 (PFC)",1190,1240],[3,"양말의 온도",1260,1300],[3,"새·복·받",1330,1360],[3,"새·복·받",1510,1540]];
+const WPICKS = ['Dragon Pony', '터치드', '혁오', '실리카겔'], WNOW = 1445;
+const mark = n => { if (n.setPluginData && typeof TAG !== 'undefined') n.setPluginData(TAG, '1'); return n; };
+/** 데이터의 색과 가장 가까운 스테이지 변수 */
+function stageVar(hex) {
+  const want = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16) / 255), far = n => { const c = Object.values(V[n].valuesByMode)[0]; return c && 'r' in c ? Math.abs(c.r - want[0]) + Math.abs(c.g - want[1]) + Math.abs(c.b - want[2]) : 9; };
+  return Object.keys(V).filter(n => /^stage\/\d/.test(n)).sort((a, b) => far(a) - far(b))[0];
+}
+/** 위젯 글자는 아주 작아서(8~17) 앱의 글자 스타일 대신 크기를 직접 쓴다. w 를 주면 그 폭에서 …로 자른다 */
+function wtext(parent, name, s, size, o = {}) {
+  const t = figma.createText(); t.name = name; t.fontName = { family: o.font || K, style: o.weight || 'Bold' }; t.fontSize = size; t.characters = s;
+  t.lineHeight = { unit: 'PERCENT', value: o.lead || 118 }; t.letterSpacing = { unit: 'PERCENT', value: o.track || -2 }; t.fills = [paint(o.color || 'color/text')];
+  parent.appendChild(t);
+  if (o.w) { t.textAutoResize = 'NONE'; t.resize(o.w, o.h || size * 1.3); t.textTruncation = 'ENDING'; t.maxLines = o.lines || 1; t.textAlignVertical = 'CENTER'; }
+  if (o.align) t.textAlignHorizontal = o.align;
+  t.x = o.x || 0; t.y = o.y || 0;
+  return t;
+}
+function wrect(parent, name, x, y, w, h, color, r = 0, alpha = 1) {
+  const b = figma.createRectangle(); b.name = name; b.resize(w, h); b.cornerRadius = r; b.fills = [paint(color)]; b.opacity = alpha;   // 변수에 묶은 색은 색의 투명도가 먹지 않아 도형에 준다
+  parent.appendChild(b); b.x = x; b.y = y; return b;
+}
+function wcomponent(page, name, about, w, h) {
+  const c = mark(figma.createComponent()); c.name = name; c.description = about; c.resize(w, h); c.fills = []; c.clipsContent = true; page.appendChild(c); return c;
+}
+/** 잠금화면 네모 위젯 172×76. 상태 네 가지 */
+function lockWidget(page, x, y) {
+  const make = (state, draw) => { const c = wcomponent(page, 'State=' + state, '', 172, 76); draw(c); return c; };
+  const all = [
+    make('Now', c => { wtext(c, 'Name', '혁오', 16, { w: 116, h: 21, y: 9 }); wtext(c, 'Until', '~00:20', 13, { w: 52, h: 21, x: 120, y: 9, align: 'RIGHT' }); wrect(c, 'Bar', 0, 33, 172, 5, 'color/text', 3, 0.3); wrect(c, 'Done', 0, 33, 129, 5, 'color/text', 3); wtext(c, 'Next', '다음 00:50 실리카겔', 13, { w: 172, h: 18, y: 43, weight: 'Medium' }); }),
+    make('Next', c => { wtext(c, 'When', '다음 19:30', 13, { w: 172, h: 18, y: 8, weight: 'Medium' }); wtext(c, 'Name', 'Dragon Pony', 17, { w: 172, h: 23, y: 27 }); wtext(c, 'Stage', 'HALL 9', 13, { w: 172, h: 18, y: 51, weight: 'Regular' }); }),
+    make('Before', c => { wtext(c, 'Title', 'COUNTDOWN FANTASY 2026–2027', 13, { w: 172, h: 18, y: 8, weight: 'Medium' }); wtext(c, 'Name', 'Dragon Pony', 17, { w: 172, h: 23, y: 27 }); wtext(c, 'When', '12. 31. 19:30', 13, { w: 172, h: 18, y: 51, weight: 'Regular' }); }),
+    make('Empty', c => { wtext(c, 'Title', 'COUNTDOWN FANTASY 2026–2027', 14, { w: 172, h: 36, y: 10, lines: 2 }); wtext(c, 'Help', '볼 공연을 골라 주세요', 12, { w: 172, h: 17, y: 49, weight: 'Regular' }); })];
+  const set = mark(figma.combineAsVariants(all, page)); set.name = 'Widget/Lock'; set.description = '잠금화면 네모 위젯. Now: 지금 공연과 진행 막대, Next: 다음 공연, Before: 행사 전, Empty: 고른 공연 없음. 실제 잠금화면에서는 iOS 가 한 가지 색으로 바꾼다';
+  all.forEach((c, i) => { c.x = 20 + i * 192; c.y = 20; }); set.resize(20 + 4 * 192, 116); set.fills = [paint('color/bg')]; set.x = x; set.y = y;
+  return set;
+}
+/** 홈 화면 큰 위젯 364×382: 전체 시간표와 지금 시각 */
+function boardWidget(page, x, y) {
+  const w = 364, h = 382, edge = 12, axis = 24, head = 16, gap = 2, a = 14 * 60, b = 29 * 60, iw = w - edge * 2, col = (iw - axis - gap * 3) / 4, tall = h - edge * 2 - head - 4, at = m => edge + head + (m - a) / (b - a) * tall, left = i => edge + axis + i * (col + gap);
+  const c = wcomponent(page, 'Widget/Board', '홈 화면 큰 위젯. 고른 공연은 스테이지 색 + 흰 테두리, 끝난 공연은 어둡게, 분홍 막대는 지금 시각(5분마다)', w, h); c.fills = [paint('color/bg')]; c.cornerRadius = 24; c.x = x; c.y = y;
+  for (let m = a; m <= b; m += 60) { wrect(c, '시간 선', edge + axis, at(m), iw - axis, 0.5, 'color/line-half'); wtext(c, '시각', String(m / 60 % 24).padStart(2, '0'), 9, { font: C, w: axis - 4, h: 10, x: edge, y: at(m) - 5, align: 'RIGHT', color: m === 1440 ? 'color/text' : 'color/text-muted', track: 0 }); }
+  WSTAGES.forEach(([name, hex], i) => { wtext(c, '스테이지', name, 7.5, { font: C, w: col, h: 9, x: left(i), y: edge - 1, align: 'CENTER', track: -1 }); wrect(c, '스테이지 색', left(i) + col / 2 - 8, edge + 9, 16, 2, stageVar(hex), 1); });
+  for (const [i, name, s, e] of WSHOWS) {
+    const on = WPICKS.includes(name), past = WNOW >= e, sh = Math.max(6, at(e) - at(s) - 1), color = stageVar(WSTAGES[i][1]), f = figma.createFrame();
+    f.name = name; f.resize(col, sh); f.cornerRadius = 2.5; f.clipsContent = true; c.appendChild(f); f.x = left(i); f.y = at(s) + 0.5;
+    f.fills = [paint('color/bg')]; wrect(f, '바탕', 0, 0, col, sh, on ? color : V['stage-tint/1'] ? 'stage-tint/1' : 'color/panel', 0, past ? (on ? 0.22 : 0.6) : 1);
+    if (on) { f.strokes = [paint(past ? color : 'color/text')]; f.strokeWeight = past ? 0.6 : 1; f.strokeAlign = 'OUTSIDE'; } else wrect(f, '스테이지 색', 0, 0, 2, sh, color, 0, past ? 0.5 : 1);
+    const long = name.length > 13, two = long && sh >= 20;
+    wtext(f, '이름', two ? name.replace('선수권 대회', '\n선수권 대회').replace(' \n', '\n') : name, Math.min(long ? 7.5 : name.length > 9 ? 8.5 : /^[가-힣]{9,}$/.test(name) ? 8 : 9.5, sh * 0.78), { w: col - 6, h: sh, x: 4, lines: two ? 2 : 1, lead: 105, track: -4, color: past ? 'color/text-muted' : on ? 'color/on-color' : 'color/text' });
+  }
+  wrect(c, '지금 선', edge, at(WNOW) - 0.75, iw, 1.5, 'color/pick', 0, 0.75);
+  wrect(c, '지금 바탕', edge, at(WNOW) - 6, axis - 1, 12, 'color/pick', 2); wtext(c, '지금', '00:05', 7.5, { font: C, w: axis - 1, h: 12, x: edge, y: at(WNOW) - 6, align: 'CENTER', color: 'color/on-color', track: -2 });
+  return c;
+}
+function phone(page, name, x, y) { const f = mark(figma.createFrame()); f.name = '402 / ' + name; f.resize(PHONE[0], PHONE[1]); f.fills = [paint('color/bg')]; f.cornerRadius = 48; f.clipsContent = true; page.appendChild(f); f.x = x; f.y = y; return f; }
+/** 부품 둘과, 놓인 모습 두 화면을 그린다 */
+function widgets(parts, screens, px, py, sx, sy) {
+  const lock = lockWidget(parts, px, py), board = boardWidget(parts, px, py + 156);
+  const l = phone(screens, '위젯 · 잠금화면', sx, sy);
+  wtext(l, '한 줄 위젯', '00:50 실리카겔', 17, { w: 300, h: 24, x: 51, y: 72, align: 'CENTER', weight: 'Medium' });
+  wtext(l, '시계', '00:05', 96, { w: 340, h: 112, x: 31, y: 96, align: 'CENTER', track: -2 });
+  const li = lock.children.find(n => n.name === 'State=Now').createInstance(); l.appendChild(li); li.x = 28; li.y = 232;
+  for (const x of [46, 306]) wrect(l, '아래 단추', x, 774, 50, 50, 'color/line-half', 25);
+  wrect(l, '홈 막대', 132, 860, 138, 5, 'color/text', 3);
+  const h = phone(screens, '위젯 · 홈 화면', sx + PHONE[0] + 80, sy); h.fills = [paint('color/line-half')];
+  wtext(h, '시각', '00:05', 17, { w: 60, h: 24, x: 48, y: 20 });
+  const bi = board.createInstance(); h.appendChild(bi); bi.x = 19; bi.y = 74;
+  wtext(h, '위젯 이름', 'FESTI', 12, { w: 364, h: 16, x: 19, y: 462, align: 'CENTER', weight: 'Medium' });
+  for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) wrect(h, '앱 자리', 31 + i * 93, 498 + r * 98, 62, 62, 'color/line', 15);
+  wrect(h, '독', 12, 762, 378, 96, 'color/line', 32, 0.6);
+  return [lock, board, l, h];
+}
+// </widgets>
+
 async function main() {
   step = '파일 확인';
   const parts = pageNamed('컴포넌트'), screens = pageNamed('화면'), vars = await figma.variables.getLocalVariablesAsync();
@@ -341,7 +420,7 @@ async function main() {
     TS[n].fontSize = size; TS[n].lineHeight = { unit: 'PERCENT', value: 118 }; TS[n].letterSpacing = { unit: 'PERCENT', value: n.startsWith('Display') ? 0 : n === 'Body/Source' ? -3 : -5 };
   }
   step = '전에 만든 것 지우기';
-  for (const p of [screens, parts]) for (const n of [...p.children]) if (n.getPluginData(TAG)) n.remove();
+  for (const p of [screens, parts]) for (const n of [...p.children]) if (n.getPluginData(TAG) || /^Widget\/|^402 \/ 위젯/.test(n.name)) n.remove();   // 위젯은 직접 연결로도 그려서 이름으로도 찾는다
   step = '글자색'; CO = await figma.variables.getVariableCollectionByIdAsync(V['color/text'].variableCollectionId); dayColors(); contrast(); calmVariables(); let changed = calm(parts); changed += calm(screens);
   step = '여백'; spacing(); await likedLine();
   step = '캘린더 칸'; N.Cell = await calendarCell(parts);
@@ -354,6 +433,7 @@ async function main() {
   step = '지난 공연 화면'; await pastScreen(screens);
   step = '캘린더 화면'; await calendarScreen(screens, '캘린더', 31, [['있음', { Title: 'COUNTDOWN FANTASY 2026–2027', Meta: '킨텍스', Status: '시간표 1개', 'Show Liked': true, Liked: '좋아하는 혁오, LUCY가 나와요' }]]);
   step = '공연 창 화면'; await sheetScreen(screens);
+  step = '위젯'; widgets(parts, screens, N.Cell.x, Math.max(0, ...parts.children.map(n => n.y + n.height)) + 80, X, Y);
   const made = screens.children.filter(n => n.type === 'FRAME' && n.getPluginData(TAG));
   figma.currentPage.selection = made; figma.viewport.scrollAndZoomIntoView(made);
   return `끝났습니다. 새 화면 ${made.length}개를 그리고 글자색 ${changed}곳을 바꿨습니다.`;
