@@ -8,7 +8,7 @@ import { gaps, gapText, gridRange, NO_END_MIN, type Slot } from './time';
 /** lock: 고른 공연만 담은 잠금화면, lockAll: 시간표 전체를 담은 잠금화면, full: 사진첩에서 확대해 볼 큰 그림 */
 export type PictureKind = 'lock' | 'lockAll' | 'full';
 export type LockPlace = 'up' | 'mid' | 'down';
-const BG = '#000', TEXT = '#fff', MUTED = '#bcc6c0', HALF = '#2f3633', PICK = '#ff3ea5', ON = '#000', SLOT = '#1c211f';   // style.css 의 :root 와 같게
+const BG = '#000', TEXT = '#fff', MUTED = '#bcc6c0', HALF = '#2f3633', PICK = '#ff3ea5', ON = '#000', SLOT = '#1c211f', SOFT = '#d6ddd9';   // style.css 의 :root 와 같게
 const BODY = '"IBM Plex Sans KR",system-ui,-apple-system,"Malgun Gothic",sans-serif', DISPLAY = '"Chakra Petch",' + BODY;
 type Ctx = CanvasRenderingContext2D;
 
@@ -108,6 +108,8 @@ function drawLockAll(c: Ctx, w: number, h: number, tt: Timetable, slots: Slot[],
   const heads = tt.stages.map(st => lines(c, byHall ? st.hall! : st.name, col - 2 * k, 2)), tall = (Math.max(...heads.map(t => t.length)) - 1) * 9.5;
   const top = (area.top + 20 + tall) * k, at = (m: number) => top + (m - start) / (end - start) * (area.bottom * k - top);
   c.fillStyle = MUTED; c.font = `500 ${11 * k}px ${BODY}`; c.fillText(lines(c, [tt.date && shortDate(tt.date), tt.title].filter(Boolean).join(' · '), w - left * 2 - axis, 1)[0], left + axis, (area.top - 12) * k);
+  // 30분 눈금: 잠금화면 시계를 보고 지금 줄을 찾기 쉽게
+  for (let m = start + 30; m < end; m += 60) { c.fillStyle = HALF; c.fillRect(left + axis - 4 * k, at(m), 4 * k, k); for (let x = left + axis; x < w - left; x += 5 * k) c.fillRect(x, at(m), 1.6 * k, Math.max(1, k * 0.5)); }
   for (let m = start; m <= end; m += 60) {
     c.fillStyle = HALF; c.fillRect(left + axis, at(m), w - left * 2 - axis, Math.max(1, k * 0.7));
     c.textAlign = 'right'; c.fillStyle = m % 1440 ? MUTED : TEXT; c.font = `700 ${10.5 * k}px ${DISPLAY}`; c.fillText(String((m / 60) % 24).padStart(2, '0'), left + axis - 5 * k, at(m) + k); c.textAlign = 'left';
@@ -120,14 +122,33 @@ function drawLockAll(c: Ctx, w: number, h: number, tt: Timetable, slots: Slot[],
       if (s.stageId !== st.id) continue;
       const y = at(s.startMin) + 0.6 * k, sh = at(s.endMin ?? s.startMin + NO_END_MIN) - y - 0.6 * k, on = picks.has(s.id);
       cell(c, x, y, col, sh, Math.min(3 * k, sh / 3), color, on, k);
-      const max = col - 8.5 * k, name = halved(s.name), set = (size: number, n: number) => { f = size; c.font = `700 ${f}px ${BODY}`; t = lines(c, name, max, n); };
-      let f = 0, t: string[] = [];
+      // 이름 아래에 시작–끝. 칸이 낮으면(30분 공연) 이름 오른쪽에. 이름이 길면 글자를 줄이고, 그래도 길면 두 줄로
+      const max = col - 8.5 * k, name = halved(s.name), low = sh < 14.5 * k, ts = low ? Math.min(7.4 * k, sh * 0.62) : Math.min(8.4 * k, Math.max(6.6 * k, sh * 0.38)), timeFont = `700 ${ts}px ${DISPLAY}`;
+      let f = 0, t: string[] = [], when = `${s.start}–${s.end ?? ''}`;
+      const set = (size: number, n: number, room = max) => { f = size; c.font = `700 ${f}px ${BODY}`; t = lines(c, name, room, n); };
+      c.font = timeFont; if (c.measureText(when).width > max) when = s.start;
       c.fillStyle = on ? ON : TEXT;
-      // 한 줄에 안 들어가면 두 줄로, 칸이 낮아 두 줄이 안 되면 글자를 조금 줄인다
-      set(Math.min(10.5 * k, sh * 0.8), 1);
-      if (t[0]?.endsWith('…') && sh >= 18.5 * k) set(Math.min(10.5 * k, sh * 0.48), 2);
-      else for (const least = f * 0.78; t[0]?.endsWith('…') && f > least; ) set(f - 0.4 * k, 1);
-      t.forEach((v, l) => c.fillText(v, x + 6 * k, y + sh / 2 + (l - (t.length - 1) / 2) * f * 1.02));
+      if (low) {
+        // 끝 시간까지 들어가게 이름을 먼저 조금 줄이고, 그래도 안 되면 시작 시간만
+        let size = Math.min(10 * k, sh * 0.78);
+        c.font = timeFont; const full = c.measureText(when).width, fits = () => { set(size, 1); return c.measureText(name).width + 3 * k + full <= max; };
+        while (!fits() && size > 7.6 * k) size -= 0.3 * k;
+        if (!fits()) { size = Math.min(10 * k, sh * 0.78); when = s.start; }
+        c.font = timeFont;
+        const tw = c.measureText(when).width;
+        set(size, 1, max - tw - 3 * k);
+        for (; t[0]?.endsWith('…') && f > 7 * k; ) set(f - 0.3 * k, 1, max - tw - 3 * k);
+        c.fillText(t[0] ?? '', x + 6 * k, y + sh / 2);
+        c.font = timeFont; c.fillStyle = on ? ON : SOFT; c.textAlign = 'right'; c.fillText(when, x + col - 2.5 * k, y + sh / 2 + 0.4 * k); c.textAlign = 'left';
+        continue;
+      }
+      const th = ts * 0.78, gap2 = Math.min(2 * k, sh * 0.09), room = sh - th - gap2 - 1.2 * k;   // 숫자는 글자 크기보다 낮아서 그만큼만 자리를 잡는다
+      set(Math.min(10.5 * k, room), 1);
+      for (; t[0]?.endsWith('…') && f > 7 * k; ) set(f - 0.2 * k, 1);
+      if (t[0]?.endsWith('…') && room / 2 >= 6.4 * k) set(Math.min(9 * k, room / 2), 2);
+      const tall2 = t.length * f + gap2 + th, y0 = y + (sh - tall2) / 2;
+      t.forEach((v, l) => c.fillText(v, x + 6 * k, y0 + (l + 0.5) * f));
+      c.font = timeFont; c.fillStyle = on ? ON : SOFT; c.fillText(when, x + 6 * k, y0 + t.length * f + gap2 + th / 2 + 0.3 * k);
     }
   });
 }
